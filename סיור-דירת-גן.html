@@ -1,0 +1,3187 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>סיור דירת גן</title>
+<style>
+  :root{
+    --panel:rgba(28,24,20,.74);
+    --panel-strong:rgba(28,24,20,.9);
+    --text:#f7f2ea;
+    --muted:#d6ccbf;
+    --accent:#c8794a;
+    --accent-hover:#b0653a;
+    --line:rgba(255,255,255,.14);
+  }
+  html,body{margin:0;height:100%;overflow:hidden;background:#dce9f2;font-family:"Segoe UI","Rubik",Arial,sans-serif;color:var(--text)}
+  #app{position:fixed;inset:0}
+  #app canvas{display:block}
+  #labels{position:fixed;inset:0;pointer-events:none;direction:ltr;z-index:5}
+  #labels .label{left:0;top:0}
+  .topbar{position:fixed;top:12px;right:12px;left:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:10}
+  .panel{pointer-events:auto;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  .brand strong{display:block;font-size:16px;letter-spacing:.2px}
+  .brand span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  button,select{font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+  .primary{background:var(--accent);color:#fff;border:none;padding:10px 16px;font-weight:600;min-height:42px}
+  .primary:hover{background:var(--accent-hover)}
+  select{background:rgba(255,255,255,.1);color:var(--text);padding:9px 10px;min-height:42px}
+  select option{color:#222;background:#fff}
+  #roomName{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:9;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:6px 16px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
+  #crosshair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:9;pointer-events:none}
+  .help{position:fixed;bottom:12px;right:12px;z-index:10;font-size:12.5px;line-height:1.6;color:var(--muted);max-width:min(520px,calc(100vw - 24px))}
+  .help b{color:var(--text);font-weight:600}
+  /* מתחת לכוונת, במרכז – לא מתנגש בעזרה התחתונה או בסרגל השעות בטלפון */
+  #lockHint{position:fixed;top:calc(50% + 26px);left:50%;transform:translateX(-50%);z-index:10;display:none;pointer-events:none;background:var(--panel-strong);padding:8px 14px;border-radius:10px;font-size:13px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}
+  #start{position:fixed;inset:0;z-index:20;display:flex;overflow-y:auto;background:radial-gradient(circle at 50% 40%,rgba(40,32,26,.45),rgba(20,16,12,.78));padding:16px}
+  #start .card{margin:auto;max-width:520px;width:100%;box-sizing:border-box;background:var(--panel-strong);border:1px solid var(--line);border-radius:18px;padding:26px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #start .facts{display:none;color:var(--muted);font-size:13px;margin:-8px 0 16px}
+  #start li.touch{display:none}
+  #start h1{margin:0 0 6px;font-size:24px}
+  #start .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+  #start ul{margin:0 0 18px;padding:0 18px 0 0;font-size:14px;line-height:1.9;color:var(--text)}
+  #start .note{font-size:12px;color:var(--muted);margin-top:14px}
+  #start .primary{width:100%;font-size:16px;padding:13px}
+  #start .ghost{width:100%;font-size:15px;padding:11px;margin-top:10px}
+  /* מסך טעינה: התקדמות לפי שלבים, ובמקרה כשל – הסבר ברור וכפתור לניסיון חוזר */
+  #loading{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;
+    background:radial-gradient(circle at 50% 38%,#f5f0e8,#e4dacd);color:#3b3029;transition:opacity .45s ease,visibility .45s}
+  #loading.done{opacity:0;visibility:hidden;pointer-events:none}
+  #loading .ld{width:min(380px,100%);text-align:center}
+  #loading .ld-ico{width:54px;height:54px;color:var(--accent);animation:ldPulse 1.8s ease-in-out infinite}
+  #loading h1{margin:12px 0 0;font-size:19px;font-weight:700;letter-spacing:.2px}
+  #loading .ld-bar{height:4px;margin:18px auto 10px;width:min(260px,100%);border-radius:2px;background:rgba(59,48,41,.13);overflow:hidden}
+  #loading .ld-bar span{display:block;height:100%;width:8%;border-radius:inherit;background:var(--accent);transition:width .5s ease}
+  #loading .ld-step{margin:0;font-size:14px;color:#6c5e52;min-height:1.5em}
+  #loading .ld-err{display:none}
+  #loading.failed .ld-err{display:block}
+  #loading.failed .ld-bar,#loading.failed .ld-step{display:none}
+  #loading.failed .ld-ico{animation:none;color:#9a5a3c}
+  #loading .ld-err p{margin:14px 0 16px;font-size:14.5px;line-height:1.65;color:#4a3d31}
+  @keyframes ldPulse{50%{opacity:.55;transform:translateY(-2px)}}
+  @media (prefers-reduced-motion: reduce){ #loading .ld-ico{animation:none} #loading .ld-bar span{transition:none} }
+  .label{pointer-events:auto;cursor:pointer;direction:rtl;background:rgba(255,255,255,.92);color:#2c241d;border-radius:10px;padding:5px 10px;font-size:12.5px;line-height:1.3;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.2);white-space:nowrap;transition:transform .15s}
+  .label:hover{transform:scale(1.07);background:#fff}
+  .label b{display:block;font-size:13px}
+  .label span{color:#7a6a5b;font-size:11.5px}
+  .seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+  .seg button{background:transparent;color:var(--muted);border:none;padding:7px 11px;min-height:36px;border-radius:8px;font-weight:600}
+  .seg button:hover{color:var(--text);background:rgba(255,255,255,.08)}
+  .seg button[aria-pressed="true"]{background:#f7f2ea;color:#2c241d}
+  .tod{display:flex;align-items:center;gap:7px;padding:3px 10px;min-height:42px;box-sizing:border-box;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+  .tod input{width:160px;accent-color:var(--accent);cursor:pointer}
+  .tod output{min-width:122px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tod .ico{font-size:14px}
+  #playBtn{background:transparent;color:var(--text);border:none;padding:4px 6px;min-height:32px;min-width:30px}
+  #playBtn:hover{background:rgba(255,255,255,.1)}
+  #veil{position:fixed;inset:0;z-index:4;pointer-events:none;background:#f3ede4;opacity:0;transition:opacity .25s ease}
+  /* ---------- סיור מודרך ---------- */
+  .ghost{background:rgba(255,255,255,.1);color:var(--text);padding:10px 14px;font-weight:600;min-height:42px}
+  .ghost:hover{background:rgba(255,255,255,.18)}
+  #tourBtn{white-space:nowrap}
+  #tourBtn .ico{display:inline-block;width:1em;text-align:center}
+  /* שתי התוויות באותו תא – הכפתור שומר על רוחב קבוע, והסרגל לא זז בהתחלה ובעצירה */
+  #tourBtn .tstack{display:inline-grid}
+  #tourBtn .tstack>span{grid-area:1/1}
+  #tourBtn .tl-stop,body.touring #tourBtn .tl-go{visibility:hidden}
+  body.touring #tourBtn .tl-stop{visibility:visible}
+  body.touring #tourBtn{background:#f7f2ea;color:#2c241d}
+  body.touring #tourBtn:hover{background:#fff}
+  .help{transition:opacity .4s}
+  body.touring .help{opacity:0;pointer-events:none}
+  /* כרטיס החדר: זכוכית כהה ועדינה בפינה – שם, שטח, משפט אחד */
+  #tourCard{position:fixed;right:24px;bottom:24px;z-index:11;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px 20px 17px;border-radius:18px;
+    background:linear-gradient(140deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(26,22,18,.5);border:1px solid rgba(255,255,255,.2);
+    backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 14px 40px rgba(0,0,0,.28);
+    pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+  #tourCard.show{opacity:1;transform:none}
+  #tourCard::before{content:"";display:block;width:30px;height:3px;border-radius:2px;background:var(--accent);margin-bottom:10px}
+  #tourCard h2{margin:0;font-size:21px;font-weight:700;line-height:1.25}
+  #tourCard .size{margin-top:3px;font-size:15px;font-weight:600;color:#f2b68e;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #tourCard p{margin:8px 0 0;font-size:14px;line-height:1.55;color:#ece4d9}
+  #tourHint{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:9;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:6px 16px;border-radius:999px;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .5s ease}
+  #tourHint.show{opacity:1}
+  #labels.reveal .label{animation:lblIn .9s ease both}
+  @keyframes lblIn{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ #tourCard{transform:none;transition:opacity .4s ease} }
+  /* ---------- מסכים צרים ומסכי מגע ---------- */
+  /* מסך מגע: מטרות של 44px לפחות; עזרת המקלדת לא רלוונטית (הוראות המגע במסך הפתיחה ובטיפ התחתון) */
+  @media (pointer: coarse){
+    .help{display:none}
+    #start li.touch{display:list-item}
+    .primary,.ghost,select{min-height:44px}
+    select{font-size:16px}             /* פחות מ-16px – iOS מגדיל את הדף בפתיחת הבחירה */
+    .seg button{min-height:44px}
+    #playBtn{min-height:44px;min-width:44px}
+    .tod input{height:44px}
+  }
+  /* לפטופ: הכותרת בלי שורת הנתונים (היא מופיעה במסך הפתיחה) וסרגל קומפקטי – הכותרת והסרגל נשארים בשורה אחת עד 1280px */
+  @media (max-width:1560px){
+    .brand span{display:none}
+    #start .facts{display:block}
+    .xl{display:none}
+    .tod input{width:120px}
+    .tod .ico{display:none}
+    .seg button{padding:7px 9px}
+  }
+  /* מתחת ל-1280px: בלי פאנל הכותרת, כדי שהסרגל לא יישבר לשתי שורות */
+  @media (max-width:1260px){
+    .brand{display:none}
+  }
+  /* טלפון (לאורך או לרוחב): סליידר השעות עובר לסרגל תחתון באזור האגודל */
+  @media (max-width:640px), (max-height:500px){
+    /* backdrop-filter יוצר containing block לילדים fixed – מבוטל כאן כדי שסרגל השעות ייצמד לתחתית המסך */
+    .controls{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel-strong)}
+    .tod{position:fixed;z-index:10;right:max(8px,env(safe-area-inset-right));left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto;padding:3px 10px;background:var(--panel-strong);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+    .tod input{flex:1;width:auto;min-width:0}
+    .tod .ico{display:none}
+    .help{display:none}
+    /* תוויות בית הבובות: רק שם החדר, כדי שלא יעלו זו על זו (המידות – בצביטה לזום או במסך רחב) */
+    .label{padding:3px 7px;border-radius:8px}
+    .label b{font-size:11px}
+    .label span{display:none}
+    /* כרטיס הסיור מעל סרגל השעות */
+    #tourCard{right:max(8px,env(safe-area-inset-right));left:max(8px,env(safe-area-inset-left));width:auto;max-width:560px;margin:0 auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 68px);padding:12px 16px 13px;border-radius:16px}
+    #tourCard::before{margin-bottom:8px}
+    #tourCard h2{font-size:18px}
+    #tourCard p{font-size:13.5px;margin-top:6px}
+  }
+  /* טלפון לרוחב: הכרטיס בפינה, כדי שלא יסתיר את אמצע התמונה הנמוכה */
+  @media (max-height:500px) and (min-width:641px){
+    #tourCard{left:auto;width:min(340px,46vw);margin:0}
+  }
+  /* טלפון לאורך: פאנל עליון בשתי שורות – מצב + חדר, ומתחת שלושת הסגנונות ברוחב מלא */
+  @media (max-width:640px){
+    .topbar{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:max(8px,env(safe-area-inset-left))}
+    .controls{flex:1;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;padding:8px}
+    .controls .primary,.controls .ghost{padding:10px 11px}
+    .controls select{width:100%;min-width:0}
+    .seg{grid-column:1 / -1}
+    .seg button{flex:1;padding:7px 6px}
+    #start .card{padding:22px 18px}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading" role="status" aria-live="polite">
+  <div class="ld">
+    <svg class="ld-ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 22 24 8l17 14"/><path d="M11.5 19v20h25V19"/><path d="M20.5 39V28.5h7V39"/>
+    </svg>
+    <h1>דירת גן · סיור תלת-מימד</h1>
+    <div class="ld-bar" aria-hidden="true"><span id="ldFill"></span></div>
+    <p class="ld-step" id="ldStep">טוען רכיבי תלת-מימד…</p>
+    <div class="ld-err">
+      <p id="ldErrText"></p>
+      <button type="button" class="primary" id="ldRetry">טעינה מחדש</button>
+    </div>
+  </div>
+</div>
+<script>
+/* טעינה: התקדמות, בדיקת WebGL 2 והודעות שגיאה. רץ לפני המודול הראשי, כך שגם כשל ברשת או בדפדפן מקבל הודעה ברורה. */
+(function () {
+  const root = document.getElementById('loading');
+  const stepEl = document.getElementById('ldStep'), fill = document.getElementById('ldFill');
+  let over = false;
+  const MSG = {
+    webgl: 'הסיור התלת-מימדי דורש WebGL 2, שאינו זמין בדפדפן או במחשב הזה. נסו גרסה עדכנית של Chrome, Edge, Firefox או Safari, וודאו שהאצת החומרה מופעלת בהגדרות הדפדפן.',
+    net: 'לא הצלחנו לטעון את רכיבי התלת-מימד. בדקו את החיבור לאינטרנט ונסו שוב.',
+    run: 'אירעה שגיאה בזמן הכנת הדירה. טעינה מחדש של הדף בדרך כלל פותרת את זה.'
+  };
+  const BOOT = window.BOOT = {
+    noGL: false,
+    // מעדכן את השלב ומחזיר הבטחה שמתמלאת אחרי צביעת המסך – כך פס ההתקדמות נראה בין שלבי הבנייה הכבדים
+    step(text, pct) {
+      if (over) return Promise.resolve();
+      stepEl.textContent = text;
+      fill.style.width = pct + '%';
+      return new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 150); });
+    },
+    fail(kind) {
+      if (over) return;
+      over = true;
+      document.getElementById('ldErrText').textContent = MSG[kind] || MSG.run;
+      document.getElementById('ldRetry').hidden = kind === 'webgl';
+      root.classList.add('failed');
+    },
+    ready() {
+      if (over) return;
+      over = true;
+      fill.style.width = '100%';
+      // הממשק שמתחת למסך הטעינה נחסם למקלדת עד שהדירה מוכנה (inert ב-HTML)
+      document.querySelectorAll('[inert]').forEach((el) => el.removeAttribute('inert'));
+      root.classList.add('done');
+      setTimeout(() => root.remove(), 600);
+    }
+  };
+  document.getElementById('ldRetry').addEventListener('click', () => location.reload());
+  try {
+    const gl = window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2');
+    if (gl) { const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+    else BOOT.noGL = true;
+  } catch (err) { BOOT.noGL = true; }
+  if (BOOT.noGL) BOOT.fail('webgl');
+  addEventListener('error', (e) => { if (!over) BOOT.fail(e.target && e.target.tagName === 'SCRIPT' ? 'net' : 'run'); }, true);
+  addEventListener('unhandledrejection', () => { if (!over) BOOT.fail('run'); });
+  setTimeout(() => { if (!over) stepEl.textContent = 'הטעינה נמשכת יותר מהרגיל – עוד רגע…'; }, 25000);
+})();
+</script>
+
+<div class="topbar" inert>
+  <div class="panel brand">
+    <strong>דירת גן · סיור תלת-מימד</strong>
+    <span>4 חדרים · ממ״ד · סוויטת הורים · גינה 25 מ״ר · תקרה 2.80 מ׳</span>
+  </div>
+  <div class="panel controls">
+    <button id="tourBtn" class="primary" type="button" aria-label="התחל סיור"><span class="tstack" aria-hidden="true"><span class="tl-go"><span class="ico" aria-hidden="true">▶</span> התחל סיור</span><span class="tl-stop"><span class="ico" aria-hidden="true">■</span> עצור סיור</span></span></button>
+    <button id="modeBtn" class="ghost" type="button">🏠 <span class="xl">מבט </span>בית בובות</button>
+    <select id="roomSel" aria-label="קפיצה לחדר"><option value="">קפיצה לחדר…</option></select>
+    <div class="seg" id="styleSeg" role="group" aria-label="סגנון עיצוב">
+      <button type="button" data-style="warm" aria-pressed="true">מודרני חם</button>
+      <button type="button" data-style="scandi" aria-pressed="false">סקנדינבי</button>
+      <button type="button" data-style="lux" aria-pressed="false">יוקרה חמימה</button>
+    </div>
+    <div class="tod">
+      <button type="button" id="playBtn" aria-label="הדמיית יום שלם">▶</button>
+      <span class="ico" aria-hidden="true">🌅</span>
+      <input id="tod" type="range" min="6" max="23" step="0.05" value="10.5" aria-label="שעה ביום">
+      <span class="ico" aria-hidden="true">🌙</span>
+      <output id="todLbl" for="tod">10:30 · בוקר</output>
+    </div>
+  </div>
+</div>
+<div id="veil"></div>
+
+<div id="roomName">כניסה</div>
+<div id="tourHint"></div>
+<div id="tourCard" role="status" aria-live="polite" aria-atomic="true">
+  <h2 id="tcName"></h2>
+  <div class="size" id="tcSize"></div>
+  <p id="tcLine"></p>
+</div>
+<div id="crosshair"></div>
+<div id="lockHint">לחצו על המסך כדי לשלוט במבט עם העכבר</div>
+<div class="panel help" id="help" inert>
+  <b>גוף ראשון:</b> W A S D / חיצים – הליכה · עכבר – מבט · Shift – הליכה מהירה · Esc – שחרור העכבר<br>
+  <b>בית בובות:</b> גרירה – סיבוב · גלגלת – זום · קליק ימני – הזזה · לחיצה על שם חדר – כניסה אליו · <b>V</b> – החלפת מצב<br>
+  <b>עיצוב ותאורה:</b> 1 / 2 / 3 – החלפת סגנון · סליידר – שעה ביום (06:00–23:00) · ▶ – הדמיית יום<br>
+  <b>סיור מודרך:</b> T – התחלה · Esc, מקש הליכה או לחיצה על המסך – עצירה
+</div>
+
+<div id="start" inert>
+  <div class="card">
+    <h1>ברוכים הבאים לדירת הגן</h1>
+    <p class="sub">סיור אינטראקטיבי מרוהט ומאובזר – לפי תוכנית הדירה</p>
+    <p class="facts">4 חדרים · ממ״ד · סוויטת הורים · גינה 25 מ״ר · תקרה 2.80 מ׳</p>
+    <ul>
+      <li>סיור מודרך אוטומטי – מהדלת, דרך כל החדרים ועד הגינה</li>
+      <li>הליכה חופשית בגוף ראשון, מהכניסה ועד הגינה</li>
+      <li>3 סגנונות עיצוב ותאורה לפי שעות היום – בזמן אמת</li>
+      <li>מבט "בית בובות" מלמעלה בלחיצת כפתור</li>
+      <li>קפיצה מהירה לכל חדר מהתפריט או מהמפה</li>
+      <li class="touch"><b>במסך מגע:</b> גרירה באצבע – מבט · שתי אצבעות על המסך – הליכה קדימה · צביטה – זום בבית הבובות</li>
+    </ul>
+    <button class="primary" id="startBtn">כניסה לדירה</button>
+    <button class="ghost" id="startTourBtn" type="button"><span aria-hidden="true">▶</span> סיור מודרך אוטומטי</button>
+    <div class="note">המידות מבוססות על התוכנית השיווקית. מידות שלא היו כתובות בה (עובי קירות, מטבח, מסדרון) הן הנחות עבודה.</div>
+  </div>
+</div>
+
+<script type="module">
+/* =========================================================
+   טעינת הספרייה – דינמית: במחשב בלי WebGL 2 לא מורידים אותה לשווא, וכשל רשת מציג הודעה ברורה
+   ========================================================= */
+const BOOT = window.BOOT;
+const halt = () => new Promise(() => {});      // עצירה שקטה של המודול – הודעת השגיאה כבר מוצגת במסך הטעינה
+if (BOOT.noGL) await halt();
+let THREE, OrbitControls, CSS2DRenderer, CSS2DObject, mergeGeometries;
+try {
+  [THREE, { OrbitControls }, { CSS2DRenderer, CSS2DObject }, { mergeGeometries }] = await Promise.all([
+    import('three'),
+    import('three/addons/controls/OrbitControls.js'),
+    import('three/addons/renderers/CSS2DRenderer.js'),
+    import('three/addons/utils/BufferGeometryUtils.js')
+  ]);
+} catch (err) {
+  BOOT.fail('net');
+  await halt();
+}
+
+/* =========================================================
+   בסיס: רנדרר, סצנה, מצלמה
+   יחידות: מטרים. ציר x = מזרח, ציר z = דרום, y = גובה.
+   ========================================================= */
+const H = 2.8;            // גובה תקרה
+const EYE = 1.6;          // גובה עיניים
+const RADIUS = 0.22;      // רדיוס גוף להתנגשויות
+
+const app = document.getElementById('app');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  BOOT.fail('webgl');
+  await halt();
+}
+let MAX_DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+let dpr = MAX_DPR;
+renderer.setPixelRatio(dpr);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// מפת הצל מחושבת מחדש רק כשהשמש זזה / הסצנה משתנה – לא בכל פריים
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+app.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.id = 'labels';
+document.body.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#d6e6f1');
+scene.fog = new THREE.Fog('#d6e6f1', 35, 110);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 200);
+camera.rotation.order = 'YXZ';
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileCubemapShader();
+
+// מתנגשים דו-ממדיים: { minX, maxX, minZ, maxZ, top, soft, style }
+// soft – רהיט נמוך שאפשר לרחף מעליו (לא עוצר הליכה); כל השאר – קירות, זכוכית, גדר, מטבח וכלים סניטריים – חוסמים
+const colliders = [];
+const hangers = [];        // גופי תאורה תלויים: מתחתם הריחוף לא מעלה את המצלמה עד לאהיל
+const ceilingGroup = new THREE.Group();
+scene.add(ceilingGroup);
+
+await BOOT.step('מכין טקסטורות וחומרים…', 30);
+
+/* =========================================================
+   טקסטורות פרוצדורליות (Canvas)
+   ========================================================= */
+let seed = 20261125;
+function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+function canvasTex(size, draw, srgb = true) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  draw(g, size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+function tileTexture(o) {
+  return canvasTex(1024, (g, s) => {
+    const cell = s / o.n;
+    g.fillStyle = o.grout;
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < o.n; i++) {
+      for (let j = 0; j < o.n; j++) {
+        const v = (rand() - 0.5) * o.vary;
+        const [r, gg, b] = o.base;
+        const x = i * cell + o.gw / 2, y = j * cell + o.gw / 2, w = cell - o.gw, h = cell - o.gw;
+        g.fillStyle = `rgb(${r + v | 0},${gg + v | 0},${b + v | 0})`;
+        g.fillRect(x, y, w, h);
+        g.save();
+        g.beginPath(); g.rect(x, y, w, h); g.clip();
+        for (let k = 0; k < o.speck; k++) {
+          const l = rand() < 0.5 ? 255 : 0;
+          g.fillStyle = `rgba(${l},${l},${l},${0.035 * rand()})`;
+          g.beginPath();
+          g.arc(x + rand() * w, y + rand() * h, 2 + rand() * cell * 0.09, 0, Math.PI * 2);
+          g.fill();
+        }
+        if (o.chips) {
+          for (let k = 0; k < o.chips; k++) {
+            const c = o.chipColors[(rand() * o.chipColors.length) | 0];
+            g.fillStyle = c;
+            g.beginPath();
+            g.arc(x + rand() * w, y + rand() * h, 1 + rand() * 3.5, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+        for (let k = 0; k < 900; k++) {
+          const l = rand() < 0.5 ? 255 : 0;
+          g.fillStyle = `rgba(${l},${l},${l},${0.06 * rand()})`;
+          g.fillRect(x + rand() * w, y + rand() * h, 1.5, 1.5);
+        }
+        g.restore();
+      }
+    }
+  });
+}
+
+function woodTexture(base, planks) {
+  return canvasTex(1024, (g, s) => {
+    const ph = s / planks;
+    for (let p = 0; p < planks; p++) {
+      let x = -rand() * s * 0.5;
+      while (x < s) {
+        const len = s * (0.35 + rand() * 0.5);
+        const v = (rand() - 0.5) * 26;
+        const [r, gg, b] = base;
+        g.fillStyle = `rgb(${r + v | 0},${gg + v * 0.85 | 0},${b + v * 0.6 | 0})`;
+        g.fillRect(x, p * ph, len, ph);
+        g.save();
+        g.beginPath(); g.rect(x, p * ph, len, ph); g.clip();
+        for (let k = 0; k < 28; k++) {
+          const y0 = p * ph + rand() * ph;
+          const amp = 1 + rand() * 3;
+          const freq = 0.004 + rand() * 0.01;
+          const ph0 = rand() * 6;
+          g.strokeStyle = `rgba(70,44,22,${0.05 + rand() * 0.09})`;
+          g.lineWidth = 0.6 + rand() * 1.4;
+          g.beginPath();
+          for (let xx = x; xx <= x + len; xx += 8) {
+            const yy = y0 + Math.sin(xx * freq + ph0) * amp;
+            if (xx === x) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+          }
+          g.stroke();
+        }
+        if (rand() < 0.35) {
+          g.fillStyle = 'rgba(90,58,30,0.25)';
+          g.beginPath();
+          g.ellipse(x + rand() * len, p * ph + ph / 2, 6 + rand() * 6, 3 + rand() * 3, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+        g.fillStyle = 'rgba(55,36,20,0.5)';
+        g.fillRect(x, p * ph, 2, ph);
+        x += len;
+      }
+      g.fillStyle = 'rgba(55,36,20,0.45)';
+      g.fillRect(0, p * ph, s, 1.5);
+    }
+  });
+}
+
+function noiseTexture(size, base, amount, dots) {
+  return canvasTex(size, (g, s) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < dots; i++) {
+      const l = rand() < 0.5 ? 255 : 0;
+      g.fillStyle = `rgba(${l},${l},${l},${amount * rand()})`;
+      const r = 0.5 + rand() * 2.2;
+      g.fillRect(rand() * s, rand() * s, r, r);
+    }
+  });
+}
+
+function grassTexture() {
+  return canvasTex(512, (g, s) => {
+    g.fillStyle = '#6f8f4e';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 16000; i++) {
+      const v = (rand() - 0.5) * 50;
+      g.strokeStyle = `rgba(${95 + v | 0},${135 + v | 0},${70 + v * 0.5 | 0},0.55)`;
+      g.lineWidth = 1;
+      const x = rand() * s, y = rand() * s;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (rand() - 0.5) * 3, y - 2 - rand() * 5);
+      g.stroke();
+    }
+  });
+}
+
+function fabricTexture(base) {
+  return canvasTex(256, (g, s) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 2) {
+      g.fillStyle = `rgba(255,255,255,${0.035 + rand() * 0.03})`;
+      g.fillRect(0, y, s, 1);
+    }
+    for (let x = 0; x < s; x += 2) {
+      g.fillStyle = `rgba(0,0,0,${0.03 + rand() * 0.03})`;
+      g.fillRect(x, 0, 1, s);
+    }
+  });
+}
+
+// אומנות מופשטת: 4 קומפוזיציות לכל פלטת סגנון
+function artTexture(p, layout) {
+  return canvasTex(512, (g, s) => {
+    g.fillStyle = p[0];
+    g.fillRect(0, 0, s, s);
+    if (layout === 0) {
+      g.fillStyle = p[1]; g.beginPath(); g.arc(s * 0.38, s * 0.42, s * 0.22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = p[2]; g.fillRect(s * 0.5, s * 0.25, s * 0.28, s * 0.5);
+      g.fillStyle = p[3]; g.beginPath(); g.arc(s * 0.64, s * 0.75, s * 0.12, Math.PI, 0); g.fill();
+      g.strokeStyle = p[4]; g.lineWidth = 10;
+      g.beginPath(); g.moveTo(s * 0.12, s * 0.82); g.bezierCurveTo(s * 0.3, s * 0.6, s * 0.5, s * 0.95, s * 0.88, s * 0.7); g.stroke();
+    } else if (layout === 1) {
+      g.fillStyle = p[1]; g.fillRect(s * 0.12, s * 0.1, s * 0.76, s * 0.36);
+      g.fillStyle = p[2]; g.fillRect(s * 0.12, s * 0.5, s * 0.76, s * 0.4);
+      g.fillStyle = p[3]; g.globalAlpha = 0.5; g.fillRect(s * 0.12, s * 0.46, s * 0.76, s * 0.04); g.globalAlpha = 1;
+    } else if (layout === 2) {
+      g.strokeStyle = p[3]; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(s * 0.2, s * 0.8);
+      g.bezierCurveTo(s * 0.1, s * 0.3, s * 0.55, s * 0.15, s * 0.5, s * 0.5);
+      g.bezierCurveTo(s * 0.45, s * 0.8, s * 0.9, s * 0.7, s * 0.8, s * 0.25); g.stroke();
+      g.fillStyle = p[1]; g.beginPath(); g.arc(s * 0.68, s * 0.32, s * 0.09, 0, 7); g.fill();
+    } else {
+      g.fillStyle = p[2]; g.fillRect(0, s * 0.62, s, s * 0.38);
+      g.fillStyle = p[1]; g.beginPath(); g.arc(s * 0.5, s * 0.62, s * 0.24, Math.PI, 0); g.fill();
+      g.fillStyle = p[4]; g.fillRect(0, s * 0.8, s, s * 0.03);
+    }
+    for (let i = 0; i < 9000; i++) {
+      g.fillStyle = `rgba(0,0,0,${0.04 * rand()})`;
+      g.fillRect(rand() * s, rand() * s, 1, 1);
+    }
+  });
+}
+
+const TX = {
+  plaster: noiseTexture(512, '#f6f3ee', 0.05, 26000),
+  oakFurniture: woodTexture([178, 140, 98], 6),
+  walnut: woodTexture([112, 80, 56], 6),
+  bathFloor: tileTexture({ n: 8, base: [221, 214, 203], vary: 6, grout: '#b5ab9f', gw: 4, speck: 10, chips: 40, chipColors: ['#a89b8c', '#8f7f70', '#c9bdb0', '#b77a58'] }),
+  bathWall: tileTexture({ n: 10, base: [238, 232, 222], vary: 7, grout: '#d2c8bb', gw: 3, speck: 6 }),
+  ensuiteFloor: tileTexture({ n: 4, base: [148, 138, 126], vary: 8, grout: '#7f766b', gw: 3, speck: 40 }),
+  ensuiteWall: tileTexture({ n: 6, base: [214, 200, 182], vary: 10, grout: '#bfae99', gw: 3, speck: 20 }),
+  backsplash: tileTexture({ n: 12, base: [221, 196, 168], vary: 22, grout: '#e9e1d4', gw: 4, speck: 4 }),
+  outdoor: tileTexture({ n: 4, base: [204, 194, 178], vary: 12, grout: '#9e958a', gw: 6, speck: 80 }),
+  balcony: tileTexture({ n: 6, base: [190, 182, 170], vary: 10, grout: '#968d82', gw: 4, speck: 30 }),
+  lobby: tileTexture({ n: 3, base: [170, 166, 160], vary: 8, grout: '#8b8781', gw: 3, speck: 40 }),
+  grass: grassTexture(),
+  linen: fabricTexture('#f2ede4')
+};
+
+/* =========================================================
+   טקסטורות PBR פרוצדורליות: מפת צבע + מפה משולבת
+   (ערוץ R = תבליט/bump, ערוץ G = חספוס/roughness)
+   נוצרות פעם אחת ומשותפות לכל הסגנונות – הגוון נקבע ב-color של החומר
+   ========================================================= */
+function mkCanvas(s) { const c = document.createElement('canvas'); c.width = c.height = s; return c; }
+function toTex(c, srgb, meters = 1) {
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.repeat.set(1 / meters, 1 / meters);
+  return t;
+}
+function rbFrom(src, roughAmp, size = 512) {
+  const c = mkCanvas(size), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, size, size);
+  const img = g.getImageData(0, 0, size, size), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+    d[i] = l * 255;                        // גובה
+    d[i + 1] = (1 - roughAmp * l) * 255;   // חספוס: בהיר = חלק יותר
+    d[i + 2] = 0;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function pbr(c, meters, roughAmp) {
+  return { map: toTex(c, true, meters), rb: toTex(rbFrom(c, roughAmp), false, meters) };
+}
+// אותה תמונה בקנה מידה אחר – ה-GPU משתף את הטקסטורה (אותו Source)
+function rescale(set, meters) {
+  const f = (t) => { const n = t.clone(); n.repeat.set(1 / meters, 1 / meters); return n; };
+  return { map: f(set.map), rb: f(set.rb) };
+}
+
+function woodCanvas(planks, seams) {
+  const s = 1024, c = mkCanvas(s), g = c.getContext('2d');
+  const ph = s / planks;
+  for (let p = 0; p < planks; p++) {
+    let x = seams ? -rand() * s * 0.5 : 0;
+    while (x < s) {
+      const len = seams ? s * (0.3 + rand() * 0.45) : s;
+      const v = (rand() - 0.5) * 34;
+      g.fillStyle = `rgb(${232 + v | 0},${208 + v * 0.9 | 0},${178 + v * 0.8 | 0})`;
+      g.fillRect(x, p * ph, len, ph);
+      g.save(); g.beginPath(); g.rect(x, p * ph, len, ph); g.clip();
+      for (let k = 0; k < 46; k++) {
+        const y0 = p * ph + rand() * ph, amp = 0.6 + rand() * 3.2, fr = 0.003 + rand() * 0.012, f0 = rand() * 6;
+        g.strokeStyle = `rgba(110,72,40,${0.04 + rand() * 0.11})`;
+        g.lineWidth = 0.5 + rand() * 1.6;
+        g.beginPath();
+        for (let xx = x; xx <= x + len + 8; xx += 8) {
+          const yy = y0 + Math.sin(xx * fr + f0) * amp + Math.sin(xx * fr * 3.1) * amp * 0.3;
+          if (xx === x) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+        }
+        g.stroke();
+      }
+      if (rand() < 0.3) {
+        g.fillStyle = 'rgba(100,62,32,.28)';
+        g.beginPath(); g.ellipse(x + rand() * len, p * ph + ph / 2, 5 + rand() * 7, 2 + rand() * 3, 0, 0, 7); g.fill();
+      }
+      g.restore();
+      if (seams) { g.fillStyle = 'rgba(60,38,20,.6)'; g.fillRect(x, p * ph, 2, ph); }
+      x += len;
+    }
+    if (seams) { g.fillStyle = 'rgba(60,38,20,.55)'; g.fillRect(0, p * ph, s, 2); }
+  }
+  return c;
+}
+
+// אבן / שיש: עננות עדינה + עורקים (מצוירים עם היסטים כדי שהטקסטורה תתחבר)
+function stoneCanvas(base, veins, nVeins, clouds = 70) {
+  const s = 1024, c = mkCanvas(s), g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < clouds; i++) {
+    const x = rand() * s, y = rand() * s, r = 50 + rand() * 230;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, rand() < 0.5 ? `rgba(255,255,255,${0.05 + rand() * 0.06})` : `rgba(120,108,96,${0.03 + rand() * 0.05})`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  for (let i = 0; i < 26000; i++) {
+    g.fillStyle = `rgba(${rand() < 0.5 ? '255,255,255' : '90,80,70'},${0.05 * rand()})`;
+    g.fillRect(rand() * s, rand() * s, 1.5, 1.5);
+  }
+  for (let v = 0; v < nVeins; v++) {
+    const path = new Path2D();
+    let x = rand() * s, y = rand() * s, a = rand() * Math.PI * 2;
+    let x0 = x, x1 = x, y0 = y, y1 = y;
+    path.moveTo(x, y);
+    const steps = 60 + rand() * 90;
+    for (let k = 0; k < steps; k++) {
+      a += (rand() - 0.5) * 0.5; x += Math.cos(a) * 9; y += Math.sin(a) * 9; path.lineTo(x, y);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const w = 0.7 + rand() * 2.4;
+    for (const [lw, al, bl] of [[w * 5, 0.12, 6], [w, 0.7, 0]]) {
+      g.filter = bl ? `blur(${bl}px)` : 'none';
+      g.strokeStyle = veins[v % veins.length]; g.globalAlpha = al; g.lineWidth = lw; g.lineJoin = 'round';
+      for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) {
+        if (x1 + ox < -20 || x0 + ox > s + 20 || y1 + oy < -20 || y0 + oy > s + 20) continue;
+        g.setTransform(1, 0, 0, 1, ox, oy); g.stroke(path);
+      }
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  g.filter = 'none'; g.globalAlpha = 1;
+  return c;
+}
+
+// אריחים גדולים מעל משטח אבן רציף (מראה "ספר פתוח" בין אריחים)
+function tiled(src, n, grout, gw, vary = 8) {
+  const s = 1024, c = mkCanvas(s), g = c.getContext('2d');
+  g.drawImage(src, 0, 0, s, s);
+  const cell = s / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const v = (rand() - 0.5) * vary;
+    g.fillStyle = v > 0 ? `rgba(255,255,255,${v / 100})` : `rgba(0,0,0,${-v / 100})`;
+    g.fillRect(i * cell, j * cell, cell, cell);
+  }
+  g.fillStyle = grout;
+  for (let i = 0; i <= n; i++) { g.fillRect(i * cell - gw / 2, 0, gw, s); g.fillRect(0, i * cell - gw / 2, s, gw); }
+  return c;
+}
+
+// בדים: פשתן / בוקלה / קטיפה (בהירים וניטרליים – הצבע מגיע מהחומר)
+function weaveCanvas(kind) {
+  const s = 256, c = mkCanvas(s), g = c.getContext('2d');
+  g.fillStyle = '#ebe6de'; g.fillRect(0, 0, s, s);
+  if (kind === 'linen') {
+    for (let y = 0; y < s; y += 2) { g.fillStyle = `rgba(255,255,255,${0.06 + rand() * 0.1})`; g.fillRect(0, y, s, 1); }
+    for (let x = 0; x < s; x += 2) { g.fillStyle = `rgba(0,0,0,${0.04 + rand() * 0.07})`; g.fillRect(x, 0, 1, s); }
+    for (let i = 0; i < 320; i++) { g.fillStyle = `rgba(0,0,0,${0.08 * rand()})`; g.fillRect(rand() * s, rand() * s, 6 + rand() * 40, 1); }
+  } else if (kind === 'boucle') {
+    for (let i = 0; i < 6500; i++) {
+      g.fillStyle = `rgba(${rand() < 0.5 ? '255,255,255' : '60,50,40'},${0.03 + rand() * 0.06})`;
+      g.beginPath(); g.arc(rand() * s, rand() * s, 0.8 + rand() * 2, 0, 7); g.fill();
+    }
+  } else {
+    for (let i = 0; i < 9000; i++) {
+      g.fillStyle = `rgba(${rand() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 * rand()})`;
+      g.fillRect(rand() * s, rand() * s, 1, 3 + rand() * 7);
+    }
+  }
+  return c;
+}
+
+// שטיחים בדוגמה ניטרלית (טון-על-טון לפי צבע הסגנון)
+function rugCanvas(kind) {
+  const s = 512, c = mkCanvas(s), g = c.getContext('2d');
+  g.fillStyle = '#f0ece6'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(60,45,30,.5)'; g.fillStyle = 'rgba(60,45,30,.35)';
+  if (kind === 0) {
+    g.lineWidth = 12; g.strokeRect(26, 26, s - 52, s - 52);
+    g.lineWidth = 3; g.strokeRect(52, 52, s - 104, s - 104);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) {
+      const cx = 96 + i * 64, cy = 96 + j * 64;
+      g.beginPath(); g.moveTo(cx, cy - 12); g.lineTo(cx + 12, cy); g.lineTo(cx, cy + 12); g.lineTo(cx - 12, cy); g.fill();
+    }
+  } else if (kind === 1) {
+    g.lineWidth = 4;
+    for (let k = -s; k < 2 * s; k += 64) {
+      g.beginPath(); g.moveTo(k, 0); g.lineTo(k + s, s); g.stroke();
+      g.beginPath(); g.moveTo(k + s, 0); g.lineTo(k, s); g.stroke();
+    }
+  } else {
+    for (let i = 0; i < 40; i++) {
+      const x = rand() * s, y = rand() * s, r = 40 + rand() * 120, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(60,45,30,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+  }
+  for (let i = 0; i < 40000; i++) {
+    g.fillStyle = `rgba(${rand() < 0.5 ? '255,255,255' : '40,30,20'},${0.08 * rand()})`;
+    g.fillRect(rand() * s, rand() * s, 1, 1 + rand() * 2);
+  }
+  return c;
+}
+
+const lime = stoneCanvas('#e9e1d5', ['#cfc3b2'], 3, 90);
+const PX = {
+  plank: pbr(woodCanvas(8, true), 1.6, 0.3),
+  grain: pbr(woodCanvas(5, false), 1.3, 0.25),
+  limeTile: pbr(tiled(lime, 4, '#bdb2a3', 3), 3.2, 0.25),
+  lime: pbr(lime, 2.4, 0.2),
+  marble: pbr(stoneCanvas('#f5f3ef', ['#a9a39b', '#8a847d'], 9), 2.4, 0.15),
+  gold: pbr(stoneCanvas('#f4efe6', ['#c49a55', '#8a6a45', '#b98d4f'], 11), 2.4, 0.15),
+  plaster: { map: TX.plaster, rb: toTex(rbFrom(TX.plaster.image, 0.1, 256), false) },
+  linen: pbr(weaveCanvas('linen'), 0.3, 0.1),
+  boucle: pbr(weaveCanvas('boucle'), 0.25, 0.1),
+  velvet: pbr(weaveCanvas('velvet'), 0.35, 0.15),
+  rug0: pbr(rugCanvas(0), 1, 0.1), rug1: pbr(rugCanvas(1), 1, 0.1), rug2: pbr(rugCanvas(2), 1, 0.1),
+  bathFloor: pbr(TX.bathFloor.image, 2.4, 0.3),
+  bathWall: pbr(TX.bathWall.image, 2.5, 0.35),
+  ensFloor: pbr(TX.ensuiteFloor.image, 3.2, 0.3),
+  ensWall: pbr(TX.ensuiteWall.image, 2.4, 0.35),
+  splash: pbr(TX.backsplash.image, 1.5, 0.35)
+};
+PX.marbleTile = pbr(tiled(PX.marble.map.image, 4, '#d8d3cc', 2), 3.2, 0.15);
+PX.goldTile = pbr(tiled(PX.gold.map.image, 3, '#e2d9cc', 2), 3.6, 0.15);
+PX.goldSlab = rescale(PX.goldTile, 2.4);
+PX.marbleSmall = rescale(PX.marbleTile, 1.2);
+PX.whiteTile = rescale(PX.bathWall, 1.6);
+
+// פלטות אומנות לכל סגנון – 4 יצירות לסגנון, נוצרות פעם אחת
+const PAL = {
+  warm: [['#efe6d8', '#c8794a', '#7d8b6a', '#2f2a26', '#d9b48f'], ['#f3ece2', '#a85a3a', '#e2c290', '#5f6f5a', '#2e3b40']],
+  scandi: [['#f6f4ef', '#d9b8ae', '#b7c4b0', '#7f8f9c', '#3b3b3b'], ['#f8f6f2', '#e2cfc0', '#c3d0c8', '#8aa0b0', '#5a5a58']],
+  lux: [['#1f1b18', '#c8a265', '#6e2f2f', '#3f5446', '#efe6d6'], ['#efe6d6', '#b8955a', '#2a2522', '#8c7360', '#d9c2a0']]
+};
+const ART = {};
+for (const k in PAL) ART[k] = [0, 1, 2, 3].map(i => artTexture(PAL[k][i % 2], i));
+
+/* =========================================================
+   חומרים
+   ========================================================= */
+const std = (p) => new THREE.MeshStandardMaterial(p);
+// חומר "משבצת" לסגנונות: מפת צבע + מפת תבליט/חספוס משולבת, UV בקנה מידה של מטרים
+function slotStd(set, p = {}) {
+  const m = std({ map: set.map, roughnessMap: set.rb, bumpMap: set.rb, bumpScale: p.bump ?? 1, roughness: p.r ?? 0.6, metalness: p.mt ?? 0, color: p.c ?? '#ffffff' });
+  m.userData.wuv = true;
+  return m;
+}
+// בד: חומר פיזיקלי עם sheen (תמיד > 0 כדי שהחלפת סגנון לא תדרוש קומפילציה מחדש)
+function fabric(set, c, sheen = 0.35) {
+  const m = new THREE.MeshPhysicalMaterial({ map: set.map, roughnessMap: set.rb, bumpMap: set.rb, bumpScale: 1, color: c, roughness: 1, metalness: 0, sheen, sheenRoughness: 0.5, sheenColor: '#ffffff' });
+  m.userData.wuv = true;
+  return m;
+}
+const M = {
+  wall: slotStd(PX.plaster, { c: '#f0e9df', r: 0.93, bump: 0.25 }),
+  accentMaster: slotStd(PX.plaster, { c: '#c9a58b', r: 0.95, bump: 0.25 }),
+  accentKids: slotStd(PX.plaster, { c: '#b9c4ad', r: 0.95, bump: 0.25 }),
+  accentMamad: slotStd(PX.plaster, { c: '#cbd5d8', r: 0.95, bump: 0.25 }),
+  floorMain: slotStd(PX.limeTile, { r: 0.4, bump: 0.8 }),
+  floorBed: slotStd(PX.plank, { c: '#e2c39c', r: 0.5, bump: 0.8 }),
+  floorBath: slotStd(PX.bathFloor, { r: 0.4, bump: 0.8 }),
+  wallBath: slotStd(PX.bathWall, { r: 0.22, bump: 0.8 }),
+  floorEns: slotStd(PX.ensFloor, { r: 0.35, bump: 0.8 }),
+  wallEns: slotStd(PX.ensWall, { r: 0.25, bump: 0.8 }),
+  splash: slotStd(PX.splash, { r: 0.28, bump: 0.8 }),
+  rugLiving: slotStd(PX.rug0, { c: '#e6dccd', r: 1, bump: 1.5 }),
+  rugDining: slotStd(PX.rug1, { c: '#e6dccd', r: 1, bump: 1.5 }),
+  rugMaster: slotStd(PX.rug0, { c: '#e9dfd2', r: 1, bump: 1.5 }),
+  rugKids: slotStd(PX.rug1, { c: '#dfe6d8', r: 1, bump: 1.5 }),
+  rugRunner: slotStd(PX.rug1, { c: '#e6dccd', r: 1, bump: 1.5 }),
+  sheer: std({ color: '#f3eee6', map: PX.linen.map, roughness: 1, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+  drape: fabric(PX.linen, '#cbb79f'),
+  throwKnit: fabric(PX.boucle, '#c47a52'),
+  frameArt: std({ color: '#1d1c1b', roughness: 0.45, metalness: 0.3 }),
+  led: std({ color: '#fff4e0', emissive: '#ffd9a0', emissiveIntensity: 0 }),
+  flame: std({ color: '#ffcf8a', emissive: '#ffb35c', emissiveIntensity: 0 }),
+  sconce: std({ color: '#f6efe2', emissive: '#ffd9a8', emissiveIntensity: 0, roughness: 0.4 }),
+  glassware: new THREE.MeshPhysicalMaterial({ color: '#f2f6f7', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false }),
+  book1: std({ color: '#c8b8a2', roughness: 0.8 }),
+  book2: std({ color: '#6f5c4b', roughness: 0.8 }),
+  fruitA: std({ color: '#e0b552', roughness: 0.5 }),
+  fruitB: std({ color: '#c86a4a', roughness: 0.5 }),
+  fruitC: std({ color: '#8fae5a', roughness: 0.5 }),
+  fence: std({ color: '#e5dbcc', map: TX.plaster, roughness: 0.95 }),
+  ceiling: std({ color: '#f8f6f2', roughness: 0.96 }),
+  trim: std({ color: '#f4f1ea', roughness: 0.6 }),
+  frame: std({ color: '#2d2b29', roughness: 0.4, metalness: 0.55 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: '#d4e8f2', transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, depthWrite: false }),
+  sill: std({ color: '#e9e3d8', roughness: 0.35 }),
+  doorWhite: std({ color: '#f3efe7', roughness: 0.55 }),
+  doorEntry: std({ color: '#5a4636', map: TX.walnut, roughness: 0.6 }),
+  doorSteel: std({ color: '#9aa0a3', roughness: 0.45, metalness: 0.6 }),
+  louver: std({ color: '#3a3633', roughness: 0.5, metalness: 0.4 }),
+  oak: slotStd(PX.grain, { c: '#d9b48a', r: 0.6, bump: 0.5 }),
+  walnut: slotStd(PX.grain, { c: '#8a6446', r: 0.5, bump: 0.5 }),
+  teak: std({ color: '#c7a07a', map: TX.oakFurniture, roughness: 0.75 }),
+  sofa: fabric(PX.linen, '#d8c9b6'),
+  sofaDark: fabric(PX.linen, '#b9a690'),
+  terracotta: fabric(PX.linen, '#b8673f'),
+  sage: fabric(PX.linen, '#8f9c7a'),
+  mustard: fabric(PX.linen, '#c9a04f'),
+  linen: slotStd(PX.linen, { c: '#f4efe6', r: 1, bump: 0.6 }),
+  duvetMaster: slotStd(PX.linen, { c: '#d9c7b3', r: 1, bump: 0.6 }),
+  duvetKids: slotStd(PX.linen, { c: '#b8c7d6', r: 1, bump: 0.6 }),
+  duvetMamad: slotStd(PX.linen, { c: '#e8c9a8', r: 1, bump: 0.6 }),
+  headboard: fabric(PX.linen, '#a88f78'),
+  black: std({ color: '#1e1d1c', roughness: 0.45, metalness: 0.3 }),
+  tv: std({ color: '#0c0c0d', roughness: 0.15, metalness: 0.2 }),
+  quartz: slotStd(PX.lime, { c: '#f1ebe2', r: 0.3, bump: 0.3 }),
+  steel: std({ color: '#c9cbcc', roughness: 0.28, metalness: 0.9 }),
+  steelDark: std({ color: '#5d6062', roughness: 0.3, metalness: 0.85 }),
+  brass: std({ color: '#b48f5b', roughness: 0.32, metalness: 0.9 }),
+  ceramic: std({ color: '#fbfaf7', roughness: 0.12 }),
+  basinIn: std({ color: '#e6e4df', roughness: 0.1 }),
+  mirror: std({ color: '#dfe7ea', roughness: 0.02, metalness: 1 }),
+  appliance: std({ color: '#f4f4f2', roughness: 0.3 }),
+  darkGlass: std({ color: '#1b2226', roughness: 0.08, metalness: 0.4 }),
+  white: std({ color: '#f2eee7', roughness: 0.55 }),
+  sageCab: std({ color: '#a7b49a', roughness: 0.55 }),
+  pot: std({ color: '#a8653f', roughness: 0.85 }),
+  potStone: std({ color: '#cfc6b8', roughness: 0.9 }),
+  soil: std({ color: '#3e2f24', roughness: 1 }),
+  leafA: std({ color: '#5e7d48', roughness: 0.8, flatShading: true }),
+  leafB: std({ color: '#7a9a5a', roughness: 0.8, flatShading: true }),
+  leafC: std({ color: '#4a6a3e', roughness: 0.8, flatShading: true }),
+  olive: std({ color: '#8a9670', roughness: 0.85, flatShading: true }),
+  bark: std({ color: '#6b5643', roughness: 1 }),
+  shadeFabric: std({ color: '#efe6d6', roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffd9a8', emissiveIntensity: 0.35 }),
+  pendant: std({ color: '#3a332d', roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }),
+  bulb: std({ color: '#fff3dc', emissive: '#ffe2b0', emissiveIntensity: 2.2 }),
+  spot: std({ color: '#ffffff', emissive: '#fff1d8', emissiveIntensity: 1.4 }),
+  umbrella: std({ color: '#efe5d3', roughness: 0.95, side: THREE.DoubleSide }),
+  cushionOut: std({ color: '#e9e0d1', map: TX.linen, roughness: 1 }),
+  chairOut: std({ color: '#ece7de', roughness: 0.7 }),
+  planter: std({ color: '#cfc4b4', map: TX.plaster, roughness: 0.95 }),
+  toyRed: std({ color: '#c86a4a', roughness: 0.6 }),
+  toyBlue: std({ color: '#6f93b0', roughness: 0.6 }),
+  toyYellow: std({ color: '#e0b552', roughness: 0.6 }),
+  toyGreen: std({ color: '#86a878', roughness: 0.6 }),
+  groove: std({ color: '#6d6155', roughness: 0.9 })
+};
+
+// UV בקנה מידה עולמי (מטרים) לפי כיוון הפאה – מרקם אחיד בכל גודל רהיט/קיר
+function worldUV(geo, ox = 0, oy = 0, oz = 0) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + ox, y = p.getY(i) + oy, z = p.getZ(i) + oz;
+    if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, z, y);
+    else if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, x, z);
+    else uv.setXY(i, x, y);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+const isWUV = (mat) => !Array.isArray(mat) && mat.userData.wuv;
+for (const k of ['rugLiving', 'rugDining', 'rugMaster', 'rugKids', 'rugRunner']) M[k].userData.wuv = false;
+const artMats = ART.warm.map(t => std({ map: t, roughness: 0.85 }));
+
+/* =========================================================
+   עזרי גיאומטריה
+   ========================================================= */
+function addBox(x1, x2, y1, y2, z1, z2, mat, o = {}) {
+  const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1), d = Math.abs(z2 - z1);
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (isWUV(mat)) worldUV(geo, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  m.castShadow = o.cast !== false;
+  m.receiveShadow = true;
+  (o.parent || scene).add(m);
+  if (o.collide) {
+    colliders.push({ minX: Math.min(x1, x2), maxX: Math.max(x1, x2), minZ: Math.min(z1, z2), maxZ: Math.max(z1, z2), top: Math.max(y1, y2), soft: !!o.soft });
+  }
+  return m;
+}
+
+function place(axis, c, u1, u2, v1, v2, y1, y2, mat, o = {}) {
+  if (axis === 'x') return addBox(u1, u2, y1, y2, c + v1, c + v2, mat, o);
+  return addBox(c + v1, c + v2, y1, y2, u1, u2, mat, o);
+}
+
+function glassPanel(axis, c, u1, u2, v, y1, y2, collide) {
+  const f = 0.045;
+  place(axis, c, u1 + f, u2 - f, v - 0.008, v + 0.008, y1 + f, y2 - f, M.glass, { collide, cast: false });
+  place(axis, c, u1, u1 + f, v - 0.025, v + 0.025, y1, y2, M.frame);
+  place(axis, c, u2 - f, u2, v - 0.025, v + 0.025, y1, y2, M.frame);
+  place(axis, c, u1, u2, v - 0.025, v + 0.025, y1, y1 + f, M.frame);
+  place(axis, c, u1, u2, v - 0.025, v + 0.025, y2 - f, y2, M.frame);
+}
+
+function fillWindow(axis, c, t, op, bottom, top) {
+  const w = op.b - op.a;
+  const n = w > 1.3 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    glassPanel(axis, c, op.a + (i * w) / n, op.a + ((i + 1) * w) / n, 0, bottom, top, false);
+  }
+  const inner = op.inner || 1;
+  const va = inner > 0 ? t / 2 - 0.02 : -t / 2 - 0.05;
+  const vb = inner > 0 ? t / 2 + 0.05 : -t / 2 + 0.02;
+  place(axis, c, op.a - 0.03, op.b + 0.03, va, vb, bottom - 0.03, bottom, M.sill);
+}
+
+function fillSlider(axis, c, t, op, top) {
+  const w = op.b - op.a;
+  const half = w / 2 + 0.03;
+  glassPanel(axis, c, op.a, op.a + half, -0.045, 0, top, true);
+  glassPanel(axis, c, op.a + 0.04, op.a + 0.04 + half, 0.045, 0, top, true);
+  place(axis, c, op.a, op.b, -t / 2, t / 2, 0, 0.012, M.frame);
+  place(axis, c, op.a, op.b, -t / 2, t / 2, top - 0.03, top, M.frame);
+}
+
+function fillDoor(axis, c, t, op, top) {
+  const w = op.b - op.a;
+  const ct = t / 2 + 0.012;
+  place(axis, c, op.a - 0.06, op.a, -ct, ct, 0, top + 0.06, M.trim);
+  place(axis, c, op.b, op.b + 0.06, -ct, ct, 0, top + 0.06, M.trim);
+  place(axis, c, op.a - 0.06, op.b + 0.06, -ct, ct, top, top + 0.06, M.trim);
+  const lw = w - 0.02;
+  const lt = 0.045;
+  const side = op.side || 1;
+  const hu = op.hinge === 'b' ? op.b - 0.01 - lt : op.a + 0.01;
+  const v1 = side * (t / 2), v2 = side * (t / 2 + lw);
+  // כנף הדלת הפתוחה חוסמת – אי אפשר לעבור דרכה
+  place(axis, c, hu, hu + lt, Math.min(v1, v2), Math.max(v1, v2), 0.01, top - 0.01, op.mat || M.doorWhite, { collide: true });
+  const hv = side * (t / 2 + lw - 0.08);
+  place(axis, c, hu - 0.03, hu + lt + 0.03, hv - 0.07, hv + 0.07, 0.98, 1.02, M.brass, { cast: false });
+}
+
+function fillLouver(axis, c, t, op, bottom, top) {
+  for (let u = op.a + 0.04; u < op.b - 0.03; u += 0.11) {
+    place(axis, c, u, u + 0.035, -0.06, 0.06, bottom, top, M.louver);
+  }
+  place(axis, c, op.a, op.b, -0.08, 0.08, top - 0.05, top, M.louver);
+}
+
+/* קיר עם פתחים: axis='x' רץ לאורך x במיקום z=c, axis='z' רץ לאורך z במיקום x=c */
+function wall(axis, from, to, c, t, openings = [], o = {}) {
+  const h = o.h ?? H;
+  const mat = o.mat ?? M.wall;
+  const seg = (u1, u2, y1, y2, collide) => {
+    if (u2 - u1 < 0.001 || y2 - y1 < 0.001) return;
+    place(axis, c, u1, u2, -t / 2, t / 2, y1, y2, mat, { collide });
+  };
+  let cur = from;
+  const ops = [...openings].sort((p, q) => p.a - q.a);
+  for (const op of ops) {
+    seg(cur, op.a, 0, h, true);
+    const bottom = op.bottom ?? 0;
+    const top = op.top ?? 2.2;
+    seg(op.a, op.b, 0, bottom, bottom > 0.3);
+    seg(op.a, op.b, top, h, false);
+    if (op.kind === 'window') fillWindow(axis, c, t, op, bottom, top);
+    else if (op.kind === 'slider') fillSlider(axis, c, t, op, top);
+    else if (op.kind === 'door') fillDoor(axis, c, t, op, top);
+    else if (op.kind === 'louver') fillLouver(axis, c, t, op, bottom, top);
+    cur = op.b;
+  }
+  seg(cur, to, 0, h, true);
+}
+
+function floor(x1, z1, x2, z2, mat, y = 0.003) {
+  const w = x2 - x1, d = z2 - z1, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+  const geo = new THREE.PlaneGeometry(w, d);
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, cx + p.getX(i), -cz + p.getY(i));
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(cx, y, cz);
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+// מישור קיר; u0/sgn – קואורדינטת אורך הקיר במטרים, כדי שקווי האריחים יתחברו בין חלקים
+function wallPlane(x, y, z, ry, w, h, mat, u0 = 0, sgn = 1) {
+  const geo = new THREE.PlaneGeometry(w, h);
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, u0 + sgn * p.getX(i), y + p.getY(i));
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.y = ry;
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+/* חיפוי קרמיקה פנימי לחדרי רטובים */
+function clad(x1, z1, x2, z2, h, mat, gaps = []) {
+  const sides = [
+    { s: 'n', u1: x1, u2: x2, pos: (u, y) => [u, y, z1 + 0.006], ry: 0, sgn: 1 },
+    { s: 's', u1: x1, u2: x2, pos: (u, y) => [u, y, z2 - 0.006], ry: Math.PI, sgn: -1 },
+    { s: 'w', u1: z1, u2: z2, pos: (u, y) => [x1 + 0.006, y, u], ry: Math.PI / 2, sgn: -1 },
+    { s: 'e', u1: z1, u2: z2, pos: (u, y) => [x2 - 0.006, y, u], ry: -Math.PI / 2, sgn: 1 }
+  ];
+  for (const sd of sides) {
+    const gs = gaps.filter(g => g.side === sd.s).sort((a, b) => a.a - b.a);
+    let cur = sd.u1;
+    const pieces = [];
+    for (const g of gs) {
+      pieces.push([cur, g.a, 0, h]);
+      if (g.bottom) pieces.push([g.a, g.b, 0, g.bottom]);    // מתחת לאדן החלון
+      if (g.top < h) pieces.push([g.a, g.b, g.top, h]);
+      cur = g.b;
+    }
+    pieces.push([cur, sd.u2, 0, h]);
+    for (const [a, b, y1, y2] of pieces) {
+      if (b - a < 0.01 || y2 - y1 < 0.01) continue;
+      const w = b - a, hh = y2 - y1;
+      const p = sd.pos((a + b) / 2, (y1 + y2) / 2);
+      wallPlane(p[0], p[1], p[2], sd.ry, w, hh, mat, (a + b) / 2, sd.sgn);
+    }
+  }
+}
+
+function ceiling(x1, z1, x2, z2) {
+  addBox(x1, x2, H, H + 0.15, z1, z2, M.ceiling, { parent: ceilingGroup });
+}
+
+function spot(x, z) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.045, 20), M.spot);
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, H - 0.002, z);
+  ceilingGroup.add(m);
+}
+
+/* עזרי ריהוט – בתוך קבוצה מקומית: חזית לכיוון ‎+z */
+function grp(x, z, rot = 0, y = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = rot;
+  scene.add(g);
+  return g;
+}
+function part(p, w, h, d, x, y, z, mat, o = {}) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (isWUV(mat)) worldUV(geo, x, y + h / 2, z);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y + h / 2, z);
+  if (o.rx) m.rotation.x = o.rx;
+  if (o.ry) m.rotation.y = o.ry;
+  if (o.rz) m.rotation.z = o.rz;
+  m.castShadow = o.cast !== false;
+  m.receiveShadow = true;
+  p.add(m);
+  return m;
+}
+function cyl(p, rt, rb, h, x, y, z, mat, seg = 24, o = {}) {
+  const geo = new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open);
+  if (isWUV(mat)) worldUV(geo, x, y + h / 2, z);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y + h / 2, z);
+  if (o.rx) m.rotation.x = o.rx;
+  if (o.rz) m.rotation.z = o.rz;
+  m.castShadow = o.cast !== false;
+  m.receiveShadow = true;
+  p.add(m);
+  return m;
+}
+function blob(p, r, x, y, z, mat, detail = 1) {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, detail), mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  p.add(m);
+  return m;
+}
+// מתנגש לפי תיבת החסימה של הקבוצה; soft = רהיט שאפשר לרחף מעליו
+function solid(obj, shrink = 0.02, soft = false) {
+  obj.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(obj);
+  colliders.push({ minX: b.min.x + shrink, maxX: b.max.x - shrink, minZ: b.min.z + shrink, maxZ: b.max.z - shrink, top: b.max.y, soft });
+}
+function facing(dx, dz) { return Math.atan2(dx, dz); }
+
+/* ---------- רהיטים ---------- */
+function makeSofa(x, z, rot, len, dep, mat, cushMat, pillows = [], throwMat = null) {
+  const g = grp(x, z, rot);
+  const legH = 0.1;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, 0.025, 0.02, legH, sx * (len / 2 - 0.08), 0, sz * (dep / 2 - 0.08), M.black, 8);
+  part(g, len, 0.2, dep, 0, legH, 0, mat);
+  part(g, len - 0.04, 0.56, 0.2, 0, legH, -dep / 2 + 0.1, mat);
+  part(g, 0.16, 0.42, dep, -(len / 2 - 0.08), legH, 0, mat);
+  part(g, 0.16, 0.42, dep, len / 2 - 0.08, legH, 0, mat);
+  const n = len > 1.4 ? 3 : 1;
+  const iw = (len - 0.32) / n;
+  for (let i = 0; i < n; i++) {
+    const cx = -(len - 0.32) / 2 + iw * (i + 0.5);
+    part(g, iw - 0.02, 0.16, dep - 0.24, cx, legH + 0.2, 0.1, cushMat);
+    part(g, iw - 0.03, 0.42, 0.16, cx, legH + 0.3, -dep / 2 + 0.28, cushMat, { rx: -0.12 });
+  }
+  pillows.forEach((pm, i) => {
+    const side = i % 2 === 0 ? -1 : 1, inner = i >= 2;
+    const px = side * (len / 2 - (inner ? 0.64 : 0.36));
+    part(g, inner ? 0.36 : 0.44, inner ? 0.34 : 0.42, 0.12, px, legH + 0.33, -dep / 2 + (inner ? 0.5 : 0.42), pm, { rx: -0.22, rz: side * (inner ? -0.08 : 0.12), cast: false });
+  });
+  if (throwMat) {   // שמיכת כרבולית מונחת על משענת היד
+    part(g, 0.2, 0.025, dep * 0.7, len / 2 - 0.08, legH + 0.42, 0.06, throwMat, { cast: false });
+    part(g, 0.025, 0.3, dep * 0.7, len / 2 + 0.005, legH + 0.13, 0.06, throwMat, { cast: false });
+  }
+  solid(g, 0.02, true);
+  return g;
+}
+
+// כיסא מרופד: מושב ומשענת עבים עם תפר, רגליים לפי חומר המתכת/עץ של הסגנון
+function makeChair(x, z, rot, seatMat, frameMat = M.black) {
+  const g = grp(x, z, rot);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, 0.03, 0.4, 0.03, sx * 0.2, 0, sz * 0.2, frameMat);
+  part(g, 0.46, 0.03, 0.46, 0, 0.4, 0, frameMat);
+  part(g, 0.48, 0.08, 0.48, 0, 0.42, 0.01, seatMat);
+  part(g, 0.46, 0.44, 0.07, 0, 0.5, -0.215, seatMat, { rx: -0.1 });
+  part(g, 0.4, 0.006, 0.006, 0, 0.5, 0.25, M.groove, { cast: false });
+  solid(g, 0.04, true);
+  return g;
+}
+
+function makeTable(x, z, rot, len, w, topMat, legMat = M.black, h = 0.75) {
+  const g = grp(x, z, rot);
+  part(g, len, 0.04, w, 0, h - 0.04, 0, topMat);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, 0.06, h - 0.04, 0.06, sx * (len / 2 - 0.12), 0, sz * (w / 2 - 0.1), legMat);
+  solid(g, 0.02, true);
+  return g;
+}
+
+// מיטה מוצעת בשכבות: סדין, שמיכה מקופלת, כריות שינה, כריות יורו, כריות נוי ושמיכת כרבולית
+function makeBed(x, z, rot, w, len, duvet, accent, cush = []) {
+  const g = grp(x, z, rot);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, 0.05, 0.08, 0.05, sx * (w / 2 - 0.02), 0, sz * (len / 2 - 0.05), M.walnut);
+  part(g, w + 0.08, 0.26, len, 0, 0.07, 0, M.headboard);
+  part(g, w, 0.22, len - 0.06, 0, 0.33, 0.02, M.linen);
+  part(g, w + 0.06, 0.075, len * 0.64, 0, 0.53, len * 0.18, duvet);
+  part(g, w + 0.06, 0.1, 0.3, 0, 0.53, -len * 0.14 + 0.15, duvet);
+  part(g, w + 0.065, 0.02, 0.12, 0, 0.62, -len * 0.14 + 0.06, M.linen, { cast: false });   // קיפול הסדין
+  for (const sx of [-1, 1]) part(g, 0.03, 0.3, len * 0.64, sx * (w / 2 + 0.04), 0.3, len * 0.18, duvet, { cast: false });
+  const np = w > 1.2 ? 2 : 1;
+  for (let i = 0; i < np; i++) {
+    const px = np === 2 ? (i ? 1 : -1) * (w / 4) : 0;
+    const pw = np === 2 ? w / 2 - 0.06 : w - 0.16;
+    part(g, pw, 0.5, 0.14, px, 0.55, -len / 2 + 0.14, M.linen, { rx: -0.22 });               // כרית יורו
+    part(g, pw - 0.06, 0.13, 0.36, px, 0.57, -len / 2 + 0.38, M.linen, { rx: -0.18 });       // כרית שינה
+  }
+  cush.forEach((cm, i) => {
+    const n = cush.length, px = (i - (n - 1) / 2) * Math.min(0.42, (w - 0.2) / n);
+    const lumbar = n >= 3 && i === (n - 1) / 2;
+    part(g, lumbar ? 0.5 : 0.4, lumbar ? 0.26 : 0.38, 0.11, px, 0.6, -len / 2 + (lumbar ? 0.7 : 0.62), cm, { rx: -0.3, cast: false });
+  });
+  part(g, w + 0.22, 1.15, 0.1, 0, 0, -len / 2 - 0.05, M.headboard);
+  if (accent) {
+    part(g, w + 0.08, 0.03, 0.45, 0, 0.61, len / 2 - 0.36, accent, { cast: false });
+    for (const sx of [-1, 1]) part(g, 0.03, 0.34, 0.45, sx * (w / 2 + 0.055), 0.29, len / 2 - 0.36, accent, { cast: false });
+  }
+  solid(g, 0.02, true);
+  return g;
+}
+
+function makeWardrobe(x, z, rot, w, h, d, mat) {
+  const g = grp(x, z, rot);
+  part(g, w, h, d, 0, 0, 0, mat);
+  const n = Math.max(2, Math.round(w / 0.5));
+  for (let i = 1; i < n; i++) part(g, 0.006, h - 0.04, 0.006, -w / 2 + (w * i) / n, 0.02, d / 2 + 0.002, M.groove, { cast: false });
+  for (let i = 0; i < n; i++) {
+    const cx = -w / 2 + (w * (i + 0.5)) / n + (i % 2 ? -1 : 1) * (w / n / 2 - 0.06);
+    part(g, 0.016, 0.36, 0.025, cx, 0.95, d / 2 + 0.014, M.brass, { cast: false });
+  }
+  solid(g);
+  return g;
+}
+
+function makeNightstand(x, z, rot, withLamp = true) {
+  const g = grp(x, z, rot);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, 0.03, 0.12, 0.03, sx * 0.19, 0, sz * 0.16, M.black);
+  part(g, 0.45, 0.4, 0.38, 0, 0.12, 0, M.oak);
+  part(g, 0.4, 0.004, 0.004, 0, 0.34, 0.19, M.groove, { cast: false });
+  part(g, 0.2, 0.03, 0.14, -0.1, 0.52, 0.04, M.book1, { cast: false });
+  part(g, 0.18, 0.025, 0.13, -0.1, 0.55, 0.04, M.book2, { cast: false, ry: 0.2 });
+  if (withLamp) {
+    cyl(g, 0.05, 0.07, 0.03, 0.08, 0.52, -0.05, M.brass, 16);
+    cyl(g, 0.012, 0.012, 0.25, 0.08, 0.55, -0.05, M.brass, 8);
+    cyl(g, 0.1, 0.13, 0.17, 0.08, 0.76, -0.05, M.shadeFabric, 24, { open: true, cast: false });
+  }
+  solid(g, 0.02, true);
+  return g;
+}
+
+function makeDesk(x, z, rot, w, d, mat) {
+  const g = grp(x, z, rot);
+  part(g, w, 0.03, d, 0, 0.72, 0, mat);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, 0.03, 0.72, 0.03, sx * (w / 2 - 0.04), 0, sz * (d / 2 - 0.04), M.black);
+  part(g, 0.34, 0.015, 0.24, -w * 0.15, 0.75, 0.04, M.steelDark);
+  part(g, 0.34, 0.22, 0.012, -w * 0.15, 0.765, -0.08, M.steelDark, { rx: -0.25 });
+  cyl(g, 0.06, 0.07, 0.02, w / 2 - 0.15, 0.75, -d / 2 + 0.12, M.black, 12);
+  cyl(g, 0.01, 0.01, 0.35, w / 2 - 0.15, 0.77, -d / 2 + 0.12, M.black, 8);
+  cyl(g, 0.05, 0.08, 0.1, w / 2 - 0.15, 1.1, -d / 2 + 0.12, M.mustard, 16, { open: true });
+  solid(g, 0.02, true);
+  return g;
+}
+
+function makeToilet(x, z, rot) {
+  const g = grp(x, z, rot);
+  part(g, 0.4, 0.36, 0.17, 0, 0.42, -0.27, M.ceramic);
+  const bowl = cyl(g, 0.19, 0.15, 0.4, 0, 0, 0, M.ceramic, 28);
+  bowl.scale.z = 1.35;
+  part(g, 0.38, 0.025, 0.5, 0, 0.4, 0.02, M.ceramic);
+  part(g, 0.06, 0.02, 0.03, 0, 0.78, -0.27, M.steel, { cast: false });
+  solid(g, 0.04);
+  return g;
+}
+
+function makeVanity(x, z, rot, w) {
+  const g = grp(x, z, rot);
+  part(g, w, 0.45, 0.46, 0, 0.4, 0, M.oak);
+  part(g, w + 0.02, 0.035, 0.48, 0, 0.85, 0, M.quartz);
+  part(g, 0.42, 0.12, 0.34, 0, 0.885, 0.02, M.ceramic);
+  part(g, 0.34, 0.004, 0.26, 0, 1.006, 0.02, M.basinIn, { cast: false });
+  cyl(g, 0.014, 0.014, 0.22, 0, 0.885, -0.19, M.brass, 10);
+  part(g, 0.025, 0.025, 0.12, 0, 1.08, -0.14, M.brass);
+  solid(g);
+  return g;
+}
+
+function makeWasher(x, z, rot) {
+  const g = grp(x, z, rot);
+  part(g, 0.58, 0.84, 0.58, 0, 0, 0, M.appliance);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 12, 32), M.steel);
+  ring.position.set(0, 0.42, 0.3);
+  g.add(ring);
+  const glassDisk = new THREE.Mesh(new THREE.CircleGeometry(0.155, 32), M.darkGlass);
+  glassDisk.position.set(0, 0.42, 0.296);
+  g.add(glassDisk);
+  part(g, 0.5, 0.06, 0.01, 0, 0.74, 0.29, M.steelDark, { cast: false });
+  solid(g);
+  return g;
+}
+
+function makePlant(x, z, s = 1, potMat = M.pot) {
+  const g = grp(x, z, 0);
+  cyl(g, 0.17 * s, 0.13 * s, 0.34 * s, 0, 0, 0, potMat, 20);
+  cyl(g, 0.155 * s, 0.155 * s, 0.01, 0, 0.32 * s, 0, M.soil, 20, { cast: false });
+  cyl(g, 0.015 * s, 0.02 * s, 0.6 * s, 0, 0.32 * s, 0, M.bark, 6);
+  const leafMats = [M.leafA, M.leafB, M.leafC];
+  for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2, r = (0.08 + rand() * 0.18) * s;
+    blob(g, (0.11 + rand() * 0.09) * s, Math.cos(a) * r, (0.55 + rand() * 0.55) * s, Math.sin(a) * r, leafMats[i % 3]);
+  }
+  solid(g, 0.05);
+  return g;
+}
+
+function makeOlive(x, z) {
+  const g = grp(x, z, 0);
+  cyl(g, 0.3, 0.24, 0.55, 0, 0, 0, M.potStone, 24);
+  cyl(g, 0.28, 0.28, 0.01, 0, 0.54, 0, M.soil, 24, { cast: false });
+  cyl(g, 0.045, 0.07, 1.25, 0, 0.55, 0, M.bark, 8);
+  for (let i = 0; i < 8; i++) {
+    const a = rand() * Math.PI * 2, r = 0.15 + rand() * 0.25;
+    blob(g, 0.28 + rand() * 0.18, Math.cos(a) * r, 1.75 + rand() * 0.5, Math.sin(a) * r, M.olive);
+  }
+  solid(g, 0.02);
+  return g;
+}
+
+function makeLounger(x, z, rot) {
+  const g = grp(x, z, rot);
+  part(g, 0.7, 0.22, 1.9, 0, 0.06, 0, M.teak);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(g, 0.05, 0.06, 0.05, sx * 0.3, 0, sz * 0.88, M.teak);
+  part(g, 0.66, 0.07, 1.25, 0, 0.28, 0.3, M.cushionOut);
+  part(g, 0.66, 0.07, 0.65, 0, 0.42, -0.6, M.cushionOut, { rx: 0.85 });
+  solid(g, 0.02, true);
+  return g;
+}
+
+function makeUmbrella(x, z) {
+  const g = grp(x, z, 0);
+  cyl(g, 0.25, 0.28, 0.06, 0, 0, 0, M.potStone, 24);
+  cyl(g, 0.022, 0.022, 2.35, 0, 0.06, 0, M.teak, 10);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.42, 16, 1, true), M.umbrella);
+  cone.position.set(0, 2.2, 0);
+  cone.castShadow = true;
+  cone.receiveShadow = true;
+  g.add(cone);
+  colliders.push({ minX: x - 0.25, maxX: x + 0.25, minZ: z - 0.25, maxZ: z + 0.25 });
+  hangers.push({ x, z, r: 1.25, bottom: 1.99 });     // שפת הבד – מתחתיה הריחוף לא עולה
+  return g;
+}
+
+function makeStool(x, z) {
+  const g = grp(x, z, 0);
+  cyl(g, 0.19, 0.19, 0.05, 0, 0.66, 0, M.oak, 24);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    cyl(g, 0.012, 0.016, 0.66, Math.cos(a) * 0.13, 0, Math.sin(a) * 0.13, M.black, 8);
+  }
+  cyl(g, 0.13, 0.13, 0.012, 0, 0.25, 0, M.black, 20, { open: true });
+  solid(g, 0.04, true);
+  return g;
+}
+
+function makePendant(x, z, dropY, scale = 1) {
+  const g = grp(x, z, 0);
+  cyl(g, 0.004, 0.004, H - dropY - 0.18 * scale, 0, dropY + 0.18 * scale, 0, M.black, 6, { cast: false });
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.pendant);
+  shade.position.set(0, dropY, 0);
+  shade.castShadow = true;
+  g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045 * scale, 16, 12), M.bulb);
+  bulb.position.set(0, dropY - 0.02, 0);
+  g.add(bulb);
+  hangers.push({ x, z, r: 0.18 * scale, bottom: dropY - 0.02 - 0.045 * scale });
+  return g;
+}
+
+function makeFloorLamp(x, z) {
+  const g = grp(x, z, 0);
+  cyl(g, 0.15, 0.16, 0.025, 0, 0, 0, M.black, 24);
+  cyl(g, 0.012, 0.012, 1.45, 0, 0.025, 0, M.brass, 8);
+  cyl(g, 0.17, 0.22, 0.28, 0, 1.38, 0, M.shadeFabric, 28, { open: true, cast: false });
+  colliders.push({ minX: x - 0.16, maxX: x + 0.16, minZ: z - 0.16, maxZ: z + 0.16 });
+  return g;
+}
+
+function makeRug(x, z, rot, w, d, mat) {
+  const g = grp(x, z, rot);
+  part(g, w, 0.012, d, 0, 0.004, 0, mat, { cast: false });
+  return g;
+}
+
+function makeArt(x1, x2, y1, y2, z1, z2, variant) {
+  const cm = artMats[variant % artMats.length];
+  const fm = M.frameArt;
+  const thinX = Math.abs(x2 - x1) < Math.abs(z2 - z1);
+  const mats = thinX ? [cm, cm, fm, fm, fm, fm] : [fm, fm, fm, fm, cm, cm];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1), y2 - y1, Math.abs(z2 - z1)), mats);
+  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  m.castShadow = true;
+  scene.add(m);
+  return m;
+}
+
+function makeCubeShelf(x, z, rot, cols, rows, mat) {
+  const g = grp(x, z, rot);
+  const cw = 0.36, dep = 0.36;
+  const w = cols * cw, h = rows * cw;
+  part(g, w, 0.02, dep, 0, 0, 0, mat);
+  for (let r = 1; r <= rows; r++) part(g, w, 0.02, dep, 0, r * cw - 0.02, 0, mat);
+  for (let c = 0; c <= cols; c++) part(g, 0.02, h, dep, -w / 2 + c * cw, 0, 0, mat);
+  part(g, w, h, 0.01, 0, 0, -dep / 2 + 0.005, mat);
+  const bins = [M.toyRed, M.toyBlue, M.toyYellow, M.toyGreen, M.terracotta, M.sage];
+  let k = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if ((r + c) % 3 !== 1) part(g, cw - 0.06, cw - 0.08, dep - 0.04, -w / 2 + cw * (c + 0.5), r * cw + 0.02, 0.01, bins[k++ % bins.length]);
+    }
+  }
+  solid(g, 0.02, true);
+  return g;
+}
+
+await BOOT.step('בונה את הדירה…', 55);
+
+/* =========================================================
+   מבנה הדירה – רצפות
+   ========================================================= */
+// רצפת בסיס מתחת לכל קירות הדירה (מונעת חריצים בפתחים)
+floor(-0.25, 3.65, 14.85, 8.75, M.floorMain, 0.001);
+floor(-0.25, 8.75, 6.65, 11.95, M.floorMain, 0.001);
+floor(2.7, 1.05, 7.1, 3.9, M.floorMain, 0.001);
+
+// אזור פתוח: סלון, פינת אוכל, מטבח, מבואות ומסדרון
+floor(0, 3.9, 6.4, 10.2, M.floorMain, 0.003);
+floor(6.4, 3.9, 6.9, 8.5, M.floorMain, 0.003);
+floor(6.9, 7.12, 11.7, 8.5, M.floorMain, 0.003);
+floor(10.11, 6.36, 11.7, 7.12, M.floorMain, 0.003);
+floor(0, 10.2, 2.95, 11.3, M.floorMain, 0.003);
+
+// חדרים
+floor(5.2, 3.9, 6.8, 5.5, M.floorBath, 0.005);       // חדר רחצה
+floor(5.2, 5.6, 6.8, 6.53, M.floorBath, 0.005);      // שירותי אורחים
+floor(6.9, 3.9, 10.01, 7.02, M.floorBed, 0.004);     // חדר ילדים
+floor(10.11, 3.9, 11.7, 6.26, M.floorEns, 0.005);    // מקלחת הורים
+floor(11.7, 3.9, 14.6, 7.27, M.floorBed, 0.004);     // חדר הורים
+floor(2.95, 1.3, 6.85, 3.65, M.floorMain, 0.005);    // ממ"ד
+// משטחים קבועים (לא תלויי סגנון)
+const fixedFloor = (tex, meters, rough) => { const t = tex.clone(); t.repeat.set(1 / meters, 1 / meters); return std({ map: t, roughness: rough }); };
+floor(3.05, 10.05, 5.1, 11.3, fixedFloor(TX.balcony, 2.0, 0.8), 0.006);   // מרפסת שירות
+floor(5.2, 10.45, 6.4, 11.9, fixedFloor(TX.lobby, 2.4, 0.5), 0.004);      // לובי
+// גינה מרוצפת – סביב הממ"ד ולא מתחתיו, כדי ששני משטחים קרובים לא יתחרו על אותו עומק (הבהוב במבט רחוק)
+const gardenTiles = fixedFloor(TX.outdoor, 2.4, 0.85);
+floor(0, 0, 2.7, 3.65, gardenTiles, 0.003);       // מרפסת מערבית – פינת האוכל
+floor(2.7, 0, 7.1, 1.05, gardenTiles, 0.003);     // שביל הגינה מאחורי הממ"ד
+floor(7.1, 0, 10.0, 3.65, gardenTiles, 0.003);    // מרפסת מזרחית – פינת המנוחה
+
+// דשא מסביב
+const grassTex = TX.grass.clone();
+grassTex.repeat.set(60, 60);
+grassTex.needsUpdate = true;
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), std({ map: grassTex, roughness: 1 }));
+grass.rotation.x = -Math.PI / 2;
+grass.position.set(7, -0.02, 6);
+grass.receiveShadow = true;
+scene.add(grass);
+
+/* =========================================================
+   קירות, פתחים, דלתות וחלונות
+   ========================================================= */
+const EXT = 0.25, INT = 0.1, MAMAD = 0.25;
+
+// קירות חוץ
+wall('z', 3.65, 11.55, -0.125, EXT);                                                         // מערבי
+wall('x', -0.25, 2.7, 3.775, EXT, [{ a: 0.05, b: 2.65, kind: 'slider', top: 2.45 }]);           // חזית צפונית – סלון
+wall('x', 7.1, 14.85, 3.775, EXT, [
+  { a: 7.6, b: 9.4, kind: 'slider', top: 2.45 },                                                // דלת הזזה – חדר ילדים
+  { a: 10.6, b: 11.2, kind: 'window', bottom: 1.6, top: 2.2, inner: 1 },                        // חלון מקלחת הורים
+  { a: 12.3, b: 14.0, kind: 'window', bottom: 0.9, top: 2.3, inner: 1 }                         // חלון חדר הורים
+]);
+wall('z', 3.65, 7.52, 14.725, EXT);                                                           // מזרחי
+wall('x', 11.7, 14.85, 7.395, EXT);                                                           // דרום חדר הורים
+wall('z', 7.27, 8.75, 11.825, EXT);                                                           // מזרח מבואת הורים
+wall('x', 6.4, 11.95, 8.625, EXT);                                                            // דרום מסדרון
+wall('z', 8.5, 10.45, 6.525, EXT);                                                            // מזרח מבואת כניסה
+wall('x', 5.1, 6.65, 10.325, EXT, [{ a: 5.35, b: 6.3, kind: 'door', top: 2.2, hinge: 'a', side: -1, mat: M.doorEntry }]); // דלת כניסה
+wall('x', -0.25, 2.95, 11.425, EXT, [{ a: 0.6, b: 2.2, kind: 'window', bottom: 1.05, top: 2.3, inner: -1 }]);           // מטבח דרום
+wall('x', 2.95, 5.2, 11.425, EXT, [{ a: 3.05, b: 5.1, kind: 'louver', bottom: 1.05, top: 2.6 }]);                     // מרפסת שירות
+
+// ממ"ד
+wall('x', 2.7, 7.1, 1.175, MAMAD);
+wall('z', 1.05, 3.9, 2.825, MAMAD);
+wall('z', 1.05, 3.9, 6.975, MAMAD, [{ a: 2.0, b: 3.0, kind: 'window', bottom: 1.0, top: 2.1, inner: -1 }]);
+wall('x', 2.7, 7.1, 3.775, MAMAD, [{ a: 4.28, b: 5.08, kind: 'door', top: 2.05, hinge: 'a', side: -1, mat: M.doorSteel }]);
+
+// מרפסת שירות ופינת כביסה
+wall('z', 10.05, 11.3, 3.0, INT, [{ a: 10.35, b: 11.0, kind: 'window', bottom: 1.05, top: 2.1, inner: -1 }]);
+wall('x', 2.95, 5.2, 10.0, INT, [{ a: 3.5, b: 4.3, kind: 'door', top: 2.2, hinge: 'a', side: 1, mat: M.glass }]);
+wall('z', 10.05, 11.95, 5.15, INT);
+wall('x', 3.7, 5.1, 8.15, INT);
+wall('z', 8.1, 9.4, 3.75, INT);
+wall('z', 8.1, 9.4, 5.05, INT);
+
+// לובי בניין (מחוץ לדירה)
+wall('z', 10.45, 11.95, 6.525, EXT);
+wall('x', 5.1, 6.65, 11.95, INT);
+colliders.push({ minX: 5.2, maxX: 6.4, minZ: 10.48, maxZ: 10.62 });
+
+// קיר טלוויזיה ומבואת ממ"ד
+wall('z', 3.9, 6.0, 4.2, INT);
+
+// חדר רחצה ושירותי אורחים
+// הדלת נפתחת פנימה (צמודה לאמבטיה) – כך היא לא חוסמת את מבואת הממ"ד
+wall('z', 3.9, 6.63, 5.15, INT, [{ a: 3.98, b: 4.68, kind: 'door', top: 2.1, hinge: 'b', side: 1 }]);
+wall('x', 5.2, 6.8, 5.55, INT);
+wall('z', 3.9, 7.12, 6.85, INT);
+wall('x', 5.1, 6.8, 6.58, INT, [{ a: 5.55, b: 6.25, kind: 'door', top: 2.1, hinge: 'b', side: 1 }]);
+
+// חדר ילדים
+wall('x', 6.8, 10.11, 7.07, INT, [{ a: 8.85, b: 9.65, kind: 'door', top: 2.2, hinge: 'b', side: -1 }]);
+wall('z', 3.9, 7.12, 10.06, INT);
+
+// סוויטת הורים
+// הדלת נפתחת לצד הדרומי של המבואה – כך המעבר בין המסדרון, חדר השינה והמקלחת נשאר פתוח
+wall('z', 7.12, 8.5, 10.06, INT, [{ a: 7.35, b: 8.25, kind: 'door', top: 2.2, hinge: 'b', side: 1 }]);
+wall('x', 10.01, 11.8, 6.31, INT, [{ a: 10.25, b: 10.95, kind: 'door', top: 2.1, hinge: 'a', side: 1 }]);
+wall('z', 3.9, 6.36, 11.75, INT);
+
+// גדרות הגינה
+wall('x', -0.25, 10.2, -0.1, 0.2, [], { h: 1.7, mat: M.fence });
+wall('z', -0.2, 3.65, -0.15, 0.2, [], { h: 1.7, mat: M.fence });
+wall('z', -0.2, 3.65, 10.1, 0.2, [], { h: 1.7, mat: M.fence });
+
+// תקרות
+ceiling(-0.25, 3.65, 14.85, 8.75);
+ceiling(-0.25, 8.75, 6.65, 11.95);
+ceiling(2.7, 1.05, 7.1, 3.65);
+
+/* =========================================================
+   גימורי קירות: חיפויים וקירות מודגשים
+   ========================================================= */
+clad(5.2, 3.9, 6.8, 5.5, 2.4, M.wallBath, [{ side: 'w', a: 3.98, b: 4.68, top: 2.1 }]);
+clad(5.2, 5.6, 6.8, 6.53, 2.4, M.wallBath, [{ side: 's', a: 5.55, b: 6.25, top: 2.1 }]);
+// חלון המקלחת: חיפוי מתחת לאדן (1.6) ומעל המשקוף (2.2) – הזכוכית נשארת גלויה
+clad(10.11, 3.9, 11.7, 6.26, 2.5, M.wallEns, [{ side: 's', a: 10.25, b: 10.95, top: 2.1 }, { side: 'n', a: 10.6, b: 11.2, bottom: 1.6, top: 2.2 }]);
+
+wallPlane(14.594, H / 2, 5.585, -Math.PI / 2, 3.37, H, M.accentMaster, 5.585, 1);
+wallPlane(6.906, H / 2, 5.46, Math.PI / 2, 3.12, H, M.accentKids, 5.46, -1);
+wallPlane(4.9, H / 2, 1.306, 0, 3.9, H, M.accentMamad, 4.9, 1);
+
+// חיפוי בין משטחי המטבח
+wallPlane(0.006, 1.2, 10.475, Math.PI / 2, 1.65, 0.6, M.splash, 10.475, -1);
+wallPlane(1.775, 0.975, 11.294, Math.PI, 2.35, 0.15, M.splash, 1.775, -1);
+wallPlane(2.575, 1.2, 11.294, Math.PI, 0.75, 0.6, M.splash, 2.575, -1);
+
+/* =========================================================
+   ריהוט
+   ========================================================= */
+
+// ---- סלון ----
+makeRug(2.1, 5.15, 0, 2.7, 2.0, M.rugLiving);
+makeSofa(0.5, 5.15, Math.PI / 2, 2.2, 0.95, M.sofa, M.sofa, [M.terracotta, M.sage, M.mustard, M.terracotta], M.throwKnit);
+makeSofa(3.0, 4.62, facing(-1.0, 0.55), 0.9, 0.85, M.sofaDark, M.sofaDark, [M.mustard]);
+{
+  const g = grp(2.05, 5.15, 0);
+  cyl(g, 0.5, 0.5, 0.04, 0, 0.36, 0, M.oak, 40);
+  cyl(g, 0.09, 0.12, 0.36, 0, 0, 0, M.black, 20);
+  part(g, 0.22, 0.04, 0.16, -0.12, 0.4, 0.05, M.walnut);
+  cyl(g, 0.05, 0.04, 0.12, 0.18, 0.4, -0.1, M.ceramic, 16);
+  solid(g, 0.1, true);
+}
+// קיר טלוויזיה עם חיפוי פסי עץ
+for (let z = 4.0; z < 5.94; z += 0.07) addBox(4.105, 4.15, 0, 2.75, z, z + 0.04, M.oak);
+addBox(4.13, 4.15, 0, 2.75, 3.95, 5.98, M.walnut, { cast: false });
+addBox(4.04, 4.095, 1.05, 1.88, 4.3, 5.75, M.tv);
+addBox(3.72, 4.1, 0.18, 0.55, 4.1, 5.9, M.walnut, { collide: true, soft: true });
+makeFloorLamp(0.4, 6.55);
+makeArt(0.0, 0.04, 1.3, 2.1, 4.45, 5.85, 0);
+
+// ---- פינת אוכל ----
+makeTable(1.75, 7.3, 0, 1.8, 0.9, M.oak);
+for (const cx of [1.15, 1.75, 2.35]) {
+  makeChair(cx, 6.55, 0, M.sofaDark, M.black);
+  makeChair(cx, 8.05, Math.PI, M.sofaDark, M.black);
+}
+{
+  const g = grp(0.22, 7.3, Math.PI / 2);
+  part(g, 1.6, 0.68, 0.42, 0, 0.1, 0, M.walnut);
+  for (const sx of [-1, 1]) part(g, 0.03, 0.1, 0.03, sx * 0.74, 0, 0, M.black);
+  for (let i = 1; i < 4; i++) part(g, 0.005, 0.6, 0.005, -0.8 + i * 0.4, 0.14, 0.212, M.groove, { cast: false });
+  cyl(g, 0.09, 0.07, 0.28, -0.45, 0.78, 0, M.ceramic, 16);
+  part(g, 0.3, 0.04, 0.22, 0.35, 0.78, 0, M.oak);
+  solid(g, 0.02, true);
+}
+makePendant(1.4, 7.3, 1.95, 0.9);
+makePendant(2.1, 7.3, 1.95, 0.9);
+
+// ---- מטבח ----
+// מקרר ועמודת תנור
+addBox(0, 0.68, 0, 2.05, 8.3, 9.0, M.steel, { collide: true });
+addBox(0.68, 0.685, 0.05, 2.0, 8.64, 8.66, M.steelDark, { cast: false });
+addBox(0, 0.64, 0, 2.3, 9.0, 9.65, M.oak, { collide: true });
+addBox(0.64, 0.645, 0.85, 1.45, 9.05, 9.6, M.darkGlass, { cast: false });
+addBox(0, 0.68, 2.05, 2.3, 8.3, 9.0, M.oak);
+// משטח מערבי
+addBox(0, 0.6, 0.1, 0.87, 9.65, 11.3, M.oak, { collide: true });
+addBox(0, 0.62, 0, 0.1, 9.65, 11.3, M.black);
+addBox(0, 0.64, 0.87, 0.9, 9.65, 11.3, M.quartz);
+for (let z = 9.65 + 0.55; z < 11.3; z += 0.55) addBox(0.6, 0.605, 0.12, 0.85, z - 0.003, z + 0.003, M.groove, { cast: false });
+addBox(0.1, 0.62, 0.9, 0.905, 9.95, 10.55, M.darkGlass, { cast: false });                 // כיריים
+addBox(0, 0.36, 1.5, 2.3, 9.65, 11.3, M.oak);                                            // ארונות עליונים
+addBox(0.36, 0.365, 1.52, 2.28, 10.24, 10.26, M.groove, { cast: false });
+addBox(0.36, 0.365, 1.52, 2.28, 10.79, 10.81, M.groove, { cast: false });
+addBox(0, 0.38, 1.47, 1.5, 9.65, 11.3, M.black, { cast: false });
+// משטח דרומי עם כיור מתחת לחלון
+addBox(0.6, 2.95, 0.1, 0.87, 10.7, 11.3, M.oak, { collide: true });
+addBox(0.62, 2.95, 0, 0.1, 10.68, 11.3, M.black);
+addBox(0.64, 2.95, 0.87, 0.9, 10.66, 11.3, M.quartz);
+for (let x = 1.15; x < 2.95; x += 0.55) addBox(x - 0.003, x + 0.003, 0.12, 0.85, 10.695, 10.7, M.groove, { cast: false });
+addBox(1.1, 1.7, 0.9, 0.904, 10.8, 11.18, M.steelDark, { cast: false });
+{ // ברז מעוצב בצורת צוואר אווז
+  const g = grp(1.4, 11.2, 0);
+  cyl(g, 0.026, 0.03, 0.05, 0, 0.9, 0, M.brass, 16);
+  cyl(g, 0.014, 0.014, 0.3, 0, 0.95, 0, M.brass, 12);
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 8, 20, Math.PI), M.brass);
+  arc.position.set(0, 1.25, -0.1);
+  arc.rotation.y = Math.PI / 2;
+  arc.castShadow = true;
+  g.add(arc);
+  cyl(g, 0.014, 0.012, 0.07, 0, 1.18, -0.2, M.brass, 12);
+  part(g, 0.012, 0.06, 0.012, 0.05, 0.95, 0.02, M.brass, { rz: -0.5 });
+}
+// אי מטבח
+addBox(1.5, 3.0, 0.1, 0.87, 9.25, 9.85, M.oak, { collide: true });
+addBox(1.52, 2.98, 0, 0.1, 9.27, 9.83, M.black);
+addBox(1.45, 3.0, 0.87, 0.92, 9.05, 9.88, M.quartz, { collide: true });
+addBox(2.97, 3.02, 0, 0.92, 9.05, 9.88, M.quartz, { collide: true });
+makeStool(1.9, 8.82);
+makeStool(2.55, 8.82);
+makePendant(1.95, 9.47, 1.75, 0.75);
+makePendant(2.55, 9.47, 1.75, 0.75);
+{
+  const g = grp(2.6, 9.6, 0);
+  cyl(g, 0.16, 0.11, 0.08, 0, 0.92, 0, M.ceramic, 28);
+  const fr = [M.fruitA, M.fruitB, M.fruitC];
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9, r = i ? 0.075 : 0;
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), fr[i % 3]);
+    f.position.set(Math.cos(a) * r, 1.02 + (i ? 0 : 0.04), Math.sin(a) * r);
+    g.add(f);
+  }
+}
+
+// ---- פינת כביסה ----
+makeWasher(4.11, 8.5, 0);
+makeWasher(4.71, 8.5, 0);
+addBox(3.8, 5.0, 1.45, 1.48, 8.2, 8.52, M.oak);
+addBox(3.95, 4.3, 1.48, 1.68, 8.24, 8.48, M.sage);
+addBox(4.45, 4.8, 1.48, 1.68, 8.24, 8.48, M.terracotta);
+
+// ---- מרפסת שירות ----
+{
+  const g = grp(3.45, 10.45, 0);
+  cyl(g, 0.27, 0.27, 1.35, 0, 0.35, 0, M.appliance, 28);
+  part(g, 0.4, 0.35, 0.05, 0, 0, -0.2, M.steelDark);
+  solid(g, 0.02);
+}
+{
+  const g = grp(4.45, 10.85, 0);
+  for (const sx of [-1, 1]) part(g, 0.02, 1.0, 0.5, sx * 0.4, 0, 0, M.steel);
+  for (let i = 0; i < 6; i++) part(g, 0.8, 0.01, 0.01, 0, 0.98, -0.22 + i * 0.09, M.steel, { cast: false });
+  part(g, 0.5, 0.35, 0.005, -0.1, 0.62, -0.13, M.linen, { cast: false });
+  solid(g, 0.02, true);
+}
+
+// ---- מבואת כניסה ----
+addBox(6.05, 6.4, 0.12, 0.95, 9.0, 10.0, M.oak, { collide: true, soft: true });
+addBox(6.0, 6.4, 0, 0.12, 9.02, 9.98, M.black);
+addBox(6.385, 6.4, 1.2, 2.0, 9.1, 9.9, M.mirror, { cast: false });
+makeRug(5.78, 9.85, 0, 0.95, 0.6, M.rugRunner);
+
+// ---- ממ"ד – חדר ילדים ----
+makeWardrobe(3.95, 1.6, 0, 1.8, 2.35, 0.6, M.white);
+makeBed(6.35, 2.43, 0, 0.9, 2.0, M.duvetMamad, M.throwKnit, [M.sage]);
+makeDesk(3.65, 3.37, Math.PI, 1.1, 0.5, M.oak);
+makeChair(3.65, 2.95, 0, M.mustard, M.white);
+makeRug(4.9, 2.55, 0, 1.6, 1.2, M.rugKids);
+{
+  const g = grp(5.35, 1.6, 0);
+  part(g, 0.4, 0.3, 0.4, 0, 0, 0, M.toyRed);
+  part(g, 0.3, 0.25, 0.3, 0.05, 0.3, 0.02, M.toyBlue, { ry: 0.4 });
+  part(g, 0.36, 0.3, 0.36, 0.45, 0, 0.05, M.toyYellow, { ry: -0.3 });
+  solid(g, 0.02, true);
+}
+makeArt(6.84, 6.85, 1.3, 1.85, 1.6, 2.0, 2);
+
+// ---- חדר ילדים ----
+makeRug(8.35, 4.85, 0, 1.6, 1.2, M.rugKids);
+makeDesk(7.175, 4.8, Math.PI / 2, 1.1, 0.55, M.white);
+makeChair(7.72, 4.8, -Math.PI / 2, M.sage, M.white);
+makeWardrobe(7.2, 6.25, Math.PI / 2, 1.3, 2.35, 0.6, M.sageCab);
+makeBed(8.95, 5.55, -Math.PI / 2, 0.9, 2.0, M.duvetKids, M.mustard, [M.terracotta]);
+makeNightstand(9.75, 4.8, -Math.PI / 2, true);
+makeCubeShelf(8.15, 6.84, Math.PI, 3, 2, M.white);
+makeArt(9.995, 10.005, 1.45, 2.0, 5.15, 5.95, 1);
+
+// ---- חדר הורים ----
+makeRug(13.25, 5.35, 0, 2.5, 2.2, M.rugMaster);
+makeBed(13.5, 5.35, -Math.PI / 2, 1.6, 2.0, M.duvetMaster, M.throwKnit, [M.terracotta, M.mustard, M.terracotta]);
+makeNightstand(14.33, 4.3, -Math.PI / 2, true);
+makeNightstand(14.33, 6.4, -Math.PI / 2, true);
+makeWardrobe(13.15, 6.96, Math.PI, 1.9, 2.4, 0.6, M.oak);
+makeSofa(12.25, 4.45, facing(0.6, 0.8), 0.82, 0.8, M.sage, M.sage, []);
+makeArt(14.575, 14.59, 1.45, 2.15, 4.7, 6.0, 0);
+
+// ---- מבואת הורים ומסדרון ----
+makeArt(8.0, 9.0, 1.3, 2.0, 8.48, 8.5, 2);
+makeArt(10.4, 11.2, 1.3, 1.95, 8.48, 8.5, 1);
+
+// ---- חדר רחצה (אמבטיה) ----
+makeVanity(5.83, 4.15, 0, 0.55);
+addBox(5.6, 6.06, 1.15, 1.85, 3.905, 3.915, M.mirror, { cast: false });
+makeToilet(6.44, 4.45, -Math.PI / 2);
+addBox(5.22, 6.78, 0, 0.55, 4.8, 5.48, M.ceramic, { collide: true });
+addBox(5.29, 6.71, 0.5, 0.552, 4.87, 5.41, M.basinIn, { cast: false });
+addBox(5.95, 6.05, 0.9, 1.0, 5.47, 5.49, M.brass, { cast: false });
+
+// ---- שירותי אורחים ----
+makeToilet(6.44, 6.07, -Math.PI / 2);
+addBox(5.21, 5.5, 0.8, 0.92, 5.85, 6.25, M.ceramic, { collide: true });
+addBox(5.21, 5.22, 1.05, 1.65, 5.85, 6.25, M.mirror, { cast: false });
+
+// ---- מקלחת הורים ----
+makeVanity(10.55, 4.15, 0, 0.8);
+addBox(10.2, 10.9, 1.15, 1.9, 3.905, 3.915, M.mirror, { cast: false });
+makeToilet(11.3, 4.27, 0);
+addBox(10.95, 11.7, 0, 0.03, 5.3, 6.26, M.quartz);
+addBox(10.95, 11.7, 0.03, 2.1, 5.29, 5.31, M.glass, { collide: true, cast: false });
+addBox(10.95, 11.7, 2.08, 2.1, 5.27, 5.33, M.frame);
+{
+  const g = grp(11.32, 5.78, 0);
+  cyl(g, 0.012, 0.012, 0.6, 0, 2.15, 0, M.brass, 8);
+  cyl(g, 0.13, 0.13, 0.015, 0, 2.13, 0, M.brass, 28);
+  part(g, 0.08, 0.08, 0.02, 0.32, 1.05, 0.0, M.brass, { ry: Math.PI / 2 });
+}
+
+/* =========================================================
+   Home Staging – אביזרים משותפים לכל הסגנונות (החומרים מתחלפים לפי הסגנון)
+   חפצים קטנים לא מטילים צל – חוסך בחישוב מפת הצל
+   ========================================================= */
+const NC = { cast: false };
+function wineGlass(g, x, z) {
+  cyl(g, 0.03, 0.03, 0.004, x, 0.752, z, M.glassware, 12, NC);
+  cyl(g, 0.004, 0.004, 0.09, x, 0.756, z, M.glassware, 6, NC);
+  cyl(g, 0.038, 0.026, 0.08, x, 0.846, z, M.glassware, 14, { cast: false, open: true });
+}
+function candle(g, x, y, z, h = 0.14) {
+  cyl(g, 0.032, 0.036, 0.05, x, y, z, M.brass, 14, NC);
+  cyl(g, 0.02, 0.02, h, x, y + 0.05, z, M.ceramic, 12, NC);
+  const f = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), M.flame);
+  f.scale.y = 1.9;
+  f.position.set(x, y + 0.05 + h + 0.02, z);
+  g.add(f);
+}
+function makeDrape(xc, z, w, mat, y2 = 2.7) {
+  const geo = new THREE.PlaneGeometry(w, y2 - 0.03, 24, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / w) * Math.PI * 8) * 0.035);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(xc, (y2 - 0.03) / 2 + 0.015, z);
+  m.castShadow = mat !== M.sheer;
+  m.receiveShadow = true;
+  scene.add(m);
+  // הווילון חוסם: המצלמה לא נכנסת לתוך הבד, גם כשמרחפים מעל ספה או כורסה שלידו.
+  // השוליים הצדדיים (10 ס"מ) לא חוסמים – המרחק מהבד עדיין גדול ממישור החיתוך הקרוב, ופתח דלת ההזזה נשאר נוח למעבר
+  colliders.push({ minX: xc - w / 2 + 0.1, maxX: xc + w / 2 - 0.1, minZ: z - 0.035, maxZ: z + 0.035, top: y2, soft: false });
+  return m;
+}
+function makeCurtains(x1, x2, z, w = 0.38) {
+  addBox(x1 - 0.12, x2 + 0.12, 2.7, 2.725, z - 0.015, z + 0.01, M.brass, NC);
+  makeDrape(x1 + w / 2 - 0.1, z + 0.05, w, M.drape);
+  makeDrape(x2 - w / 2 + 0.1, z + 0.05, w, M.drape);
+  makeDrape(x1 + w + 0.25, z + 0.02, 0.7, M.sheer);
+}
+M.drape.side = THREE.DoubleSide;
+makeCurtains(0.05, 2.65, 3.92);     // סלון
+makeCurtains(7.6, 9.4, 3.92, 0.34); // חדר ילדים
+makeCurtains(12.3, 14.0, 3.92, 0.34); // חדר הורים
+
+// ---- פינת אוכל: שולחן ערוך ----
+makeRug(1.75, 7.3, 0, 2.6, 2.1, M.rugDining);
+{
+  const g = grp(0, 0, 0);
+  part(g, 1.5, 0.004, 0.34, 1.75, 0.75, 7.3, M.drape, NC);                 // ראנר
+  for (const x of [1.15, 1.75, 2.35]) for (const s of [-1, 1]) {
+    const zs = 7.3 + s * 0.3;
+    cyl(g, 0.15, 0.15, 0.006, x, 0.75, zs, M.brass, 32, NC);                // צלחת הגשה
+    cyl(g, 0.12, 0.11, 0.014, x, 0.756, zs, M.ceramic, 28, NC);             // צלחת
+    part(g, 0.11, 0.012, 0.11, x, 0.77, zs, M.linen, { cast: false, ry: 0.785 }); // מפית
+    part(g, 0.012, 0.004, 0.17, x - 0.18, 0.75, zs, M.brass, NC);           // מזלג
+    part(g, 0.014, 0.004, 0.19, x + 0.18, 0.75, zs, M.brass, NC);           // סכין
+    wineGlass(g, x + 0.15, zs - s * 0.16);
+  }
+  cyl(g, 0.17, 0.1, 0.07, 1.75, 0.754, 7.3, M.ceramic, 28, NC);            // קערת קרמיקה במרכז השולחן
+  candle(g, 1.35, 0.754, 7.3, 0.16);
+  candle(g, 2.15, 0.754, 7.3, 0.12);
+  g.traverse(o => { o.castShadow = false; });
+}
+
+// ---- מטבח: מכונת קפה, קרשי חיתוך, כלי הגשה ותבלינים ----
+{
+  const g = grp(0, 0, 0);
+  part(g, 0.32, 0.34, 0.3, 0.3, 0.9, 10.95, M.steel);                     // מכונת אספרסו
+  part(g, 0.3, 0.02, 0.24, 0.32, 1.24, 10.95, M.black);
+  part(g, 0.2, 0.02, 0.12, 0.42, 0.9, 10.95, M.steelDark);
+  cyl(g, 0.035, 0.035, 0.05, 0.46, 1.08, 10.95, M.black, 12);
+  cyl(g, 0.035, 0.028, 0.06, 0.44, 0.92, 10.95, M.ceramic, 14);
+  part(g, 0.04, 0.11, 0.04, 0.42, 1.1, 10.82, M.black);
+  part(g, 0.36, 0.5, 0.025, 2.45, 0.9, 11.24, M.oak, { rx: -0.12 });        // קרשי חיתוך
+  part(g, 0.28, 0.38, 0.025, 2.62, 0.9, 11.21, M.walnut, { rx: -0.1 });
+  cyl(g, 0.06, 0.055, 0.15, 2.82, 0.9, 11.12, M.ceramic, 16);              // כלי לכפות
+  for (let i = 0; i < 3; i++) cyl(g, 0.007, 0.007, 0.22, 2.8 + i * 0.02, 0.96, 11.12 + (i - 1) * 0.02, M.oak, 6, { rz: (i - 1) * 0.15 });
+  for (const [x, c] of [[2.05, M.mustard], [2.15, M.sage]]) {               // בקבוקי שמן
+    cyl(g, 0.035, 0.035, 0.22, x, 0.9, 11.15, M.glassware, 14);
+    cyl(g, 0.03, 0.03, 0.14, x, 0.905, 11.15, c, 12);
+    cyl(g, 0.012, 0.012, 0.04, x, 1.12, 11.15, M.brass, 8);
+  }
+  part(g, 0.42, 0.025, 0.26, 2.0, 0.92, 9.45, M.walnut);                   // קרש הגשה על האי
+  blob(g, 0.07, 1.95, 0.98, 9.45, M.mustard, 1).scale.set(1.5, 0.7, 1);
+  cyl(g, 0.06, 0.045, 0.05, 2.12, 0.945, 9.42, M.ceramic, 16);
+  addBox(0.3, 0.34, 1.466, 1.47, 9.7, 11.25, M.led, NC);                    // פס לד מתחת לארונות
+  g.traverse(o => { o.castShadow = false; });
+}
+
+// ---- סלון: סטיילינג שולחן קפה וקונסולה, תאורת לד מאחורי הטלוויזיה ----
+{
+  const g = grp(0, 0, 0);
+  part(g, 0.26, 0.04, 0.2, 1.9, 0.4, 4.92, M.book1);
+  part(g, 0.22, 0.035, 0.17, 1.9, 0.44, 4.92, M.book2, { ry: 0.25 });
+  blob(g, 0.045, 1.9, 0.52, 4.92, M.brass, 1);
+  part(g, 0.22, 0.05, 0.3, 3.92, 0.55, 5.55, M.book1);
+  cyl(g, 0.08, 0.06, 0.24, 3.9, 0.55, 4.45, M.ceramic, 18);
+  candle(g, 3.9, 0.55, 5.0, 0.1);
+  addBox(4.097, 4.1, 0.99, 1.94, 4.24, 5.81, M.led, NC);
+  g.traverse(o => { o.castShadow = false; });
+}
+makeRug(8.55, 7.8, 0, 2.6, 0.75, M.rugRunner);   // ראנר במסדרון
+
+// ---- חדרי רחצה: מגבות וסבון ----
+{
+  const g = grp(0, 0, 0);
+  for (const x of [6.15, 6.45]) {
+    part(g, 0.26, 0.28, 0.025, x, 0.28, 4.785, M.linen);
+    part(g, 0.26, 0.025, 0.08, x, 0.55, 4.82, M.linen);
+  }
+  cyl(g, 0.028, 0.028, 0.14, 6.08, 0.885, 4.05, M.brass, 12);             // סבון
+  part(g, 0.025, 0.3, 0.2, 5.235, 0.55, 5.72, M.linen);                   // מגבת יד – שירותי אורחים
+  for (const z of [4.08, 4.2]) cyl(g, 0.045, 0.045, 0.2, 10.24, 0.83, z, M.linen, 14, { rz: Math.PI / 2 });
+  cyl(g, 0.028, 0.028, 0.14, 10.85, 0.885, 4.05, M.brass, 12);            // סבון – מקלחת הורים
+  g.traverse(o => { o.castShadow = false; });
+}
+
+// ---- גינה: גופי תאורה חיצוניים (נדלקים בערב) ----
+for (const x of [1.35, 8.5]) addBox(x - 0.13, x + 0.13, 2.55, 2.61, 3.56, 3.64, M.sconce, NC);
+for (const x of [1.6, 4.4, 7.4, 9.3]) addBox(x - 0.03, x + 0.03, 0.45, 0.62, 0.15, 0.21, M.sconce, NC);
+
+// ---- גינה ----
+// אדנית לאורך הגדר הצפונית
+addBox(0, 10.0, 0, 0.45, 0, 0.35, M.planter, { collide: true });
+addBox(0.03, 9.97, 0.44, 0.45, 0.03, 0.32, M.soil, { cast: false });
+{
+  const g = grp(0, 0, 0);
+  for (let x = 0.3; x < 9.8; x += 0.42) {
+    blob(g, 0.2 + rand() * 0.12, x + (rand() - 0.5) * 0.1, 0.62 + rand() * 0.12, 0.18, [M.leafA, M.leafB, M.leafC][(rand() * 3) | 0], 1);
+  }
+}
+// שתי המרפסות מחוברות בשביל שמאחורי הממ"ד (רוחב 0.70 מ'): בקצה המערבי ובקצה המזרחי שלו אין שום מכשול קשיח,
+// כך שאפשר ללכת ברצף מפינת האוכל, לאורך השביל ועד דלת חדר הילדים
+// פינת אוכל בגינה המערבית – בין הכיסאות לקיר הממ"ד נשאר מעבר פנוי של כ-0.7 מ'
+makeTable(1.1, 2.0, Math.PI / 2, 1.8, 0.8, M.teak, M.teak);
+for (const cz of [1.4, 2.0, 2.6]) {
+  makeChair(0.47, cz, Math.PI / 2, M.chairOut, M.chairOut);
+  makeChair(1.73, cz, -Math.PI / 2, M.chairOut, M.chairOut);
+}
+makeOlive(0.5, 0.75);
+makePlant(0.4, 3.27, 0.8, M.potStone);            // מול הזיגוג הקבוע של הסלון, מחוץ לנתיב ההליכה
+// פינת מנוחה בגינה המזרחית – הצד המערבי שלה פנוי: מעבר ישיר מהשביל אל דלת חדר הילדים
+makeLounger(8.35, 1.9, 0);
+makeLounger(9.55, 1.9, 0);
+makeUmbrella(8.95, 0.645);
+{ // שולחן צד בין שתי המיטות, בצל השמשייה
+  const g = grp(8.95, 1.45, 0);
+  cyl(g, 0.18, 0.18, 0.03, 0, 0.42, 0, M.teak, 24);
+  cyl(g, 0.03, 0.03, 0.42, 0, 0, 0, M.teak, 8);
+  solid(g, 0.02, true);
+}
+makePlant(9.62, 0.62, 0.65, M.pot);
+makePlant(9.62, 3.28, 0.75, M.potStone);
+
+/* =========================================================
+   סטיילינג ייחודי לכל סגנון – נבנה פעם אחת, ובהחלפה רק מוצג/מוסתר
+   (ההתנגשויות של כל קבוצה פעילות רק בסגנון שלה)
+   ========================================================= */
+const DECOR = {};
+let curStyle = 'warm';
+function styleDecor(key, fn) {
+  const gr = new THREE.Group();
+  scene.add(gr);
+  const n0 = scene.children.length, c0 = colliders.length;
+  fn();
+  scene.children.slice(n0).forEach(o => gr.add(o));
+  for (let i = c0; i < colliders.length; i++) colliders[i].style = key;
+  DECOR[key] = gr;
+}
+
+// בכל הסגנונות יש פוף באותה טביעת רגל ליד הסלון – מסלול הסיור נבדק מולה פעם אחת
+styleDecor('warm', () => {
+  const g = grp(2.95, 5.85, 0);                                   // פוף עור
+  cyl(g, 0.24, 0.22, 0.38, 0, 0, 0, M.sofaDark, 28);
+  solid(g, 0.04, true);
+  const w = grp(3.5, 6.0, 0);                                     // סלסלה קלועה עם שמיכה
+  cyl(w, 0.2, 0.17, 0.34, 0, 0, 0, M.teak, 24);
+  part(w, 0.3, 0.06, 0.25, 0, 0.32, 0, M.throwKnit, { rz: 0.2 });
+});
+
+styleDecor('scandi', () => {
+  const g = grp(2.95, 5.85, 0);                                   // פוף בוקלה עגול
+  cyl(g, 0.23, 0.24, 0.34, 0, 0, 0, M.throwKnit, 32);
+  cyl(g, 0.19, 0.23, 0.04, 0, 0.34, 0, M.throwKnit, 32);
+  solid(g, 0.04, true);
+  const s = grp(3.0, 4.62, facing(-1.0, 0.55));                   // פרוות כבש על הכורסה
+  part(s, 0.55, 0.03, 0.55, 0, 0.46, 0.1, M.linen, { cast: false });
+  part(s, 0.5, 0.44, 0.03, 0, 0.47, -0.05, M.linen, { cast: false, rx: -0.12 });
+});
+
+styleDecor('lux', () => {
+  // פוף קטיפה על בסיס פליז – באותה טביעת רגל של פוף העור, כדי לא לחסום מעברים
+  // (ספסל למרגלות המיטה חסם את המעבר הצר בחדר ההורים)
+  const b = grp(2.95, 5.85, 0);
+  cyl(b, 0.235, 0.235, 0.05, 0, 0, 0, M.brass, 32);
+  cyl(b, 0.24, 0.235, 0.33, 0, 0.05, 0, M.headboard, 32);
+  cyl(b, 0.2, 0.24, 0.02, 0, 0.38, 0, M.headboard, 32);
+  solid(b, 0.04, true);
+  const m = grp(0.03, 7.3, Math.PI / 2);                           // מראה עגולה במסגרת פליז
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.03, 12, 48), M.brass);
+  ring.position.y = 1.7; m.add(ring);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.45, 48), M.mirror);
+  glass.position.set(0, 1.7, -0.005); m.add(glass);
+  const t = grp(2.0, 5.42, 0.4);                                   // מגש פליז ונרות על שולחן הקפה
+  cyl(t, 0.17, 0.17, 0.012, 0, 0.4, 0, M.brass, 32, NC);
+  candle(t, -0.06, 0.412, 0, 0.12);
+  candle(t, 0.07, 0.412, 0.03, 0.08);
+});
+DECOR.scandi.visible = false;
+DECOR.lux.visible = false;
+
+await BOOT.step('מכין תאורה והשתקפויות…', 80);
+
+/* =========================================================
+   תאורה
+   ========================================================= */
+// מספר האורות קבוע מרגע הטעינה – בזמן ריצה משנים רק עוצמה וצבע,
+// כך שהזזת הסליידר / החלפת סגנון לא גורמות לקומפילציית שיידרים מחדש.
+const hemi = new THREE.HemisphereLight('#e4f0ff', '#a39580', 0.75);
+scene.add(hemi);
+
+// שמש (ובלילה – ירח): מקור הצל הדינמי היחיד בסצנה
+const SUN_TARGET = new THREE.Vector3(7, 0, 5.5);
+const sun = new THREE.DirectionalLight('#ffe8c8', 2.8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -14;
+sun.shadow.camera.right = 14;
+sun.shadow.camera.top = 14;
+sun.shadow.camera.bottom = -14;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 70;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+sun.target.position.copy(SUN_TARGET);
+scene.add(sun);
+scene.add(sun.target);
+
+// אור שמיים רך הנכנס דרך החלונות (צבע ועוצמה לפי השעה).
+// ספוט רך ללא צל, ממוקם מעט מחוץ לפתח – זול פי ~4 מ-RectAreaLight; השתקפות החלון ברצפה מגיעה ממפת הסביבה.
+const winLights = [];
+function windowLight(x, y, z, tx, tz, w, h, k) {
+  const d = new THREE.Vector3(tx - x, 0, tz - z).normalize();
+  const l = new THREE.SpotLight('#eef5ff', 0, 12, Math.min(1.2, Math.atan(Math.max(w, h) / 2 / 0.6) + 0.12), 0.85, 2);
+  l.position.set(x - d.x * 0.6, y, z - d.z * 0.6);
+  l.target.position.set(x + d.x * 3, y - 0.8, z + d.z * 3);
+  l.userData.k = k * w * h * 2.2;   // שטף דומה לאור שטח בגודל החלון
+  scene.add(l, l.target);
+  winLights.push(l);
+}
+windowLight(1.35, 1.25, 3.93, 1.35, 8, 2.6, 2.4, 1.0);
+windowLight(8.5, 1.25, 3.93, 8.5, 8, 1.8, 2.4, 0.95);
+windowLight(13.15, 1.6, 3.93, 13.15, 8, 1.7, 1.4, 0.95);
+windowLight(1.4, 1.68, 11.28, 1.4, 6, 1.6, 1.25, 0.8);
+
+// תאורת פנים ללא צללים: ביום – מילוי עדין (החזר אור), בערב – תאורת מנורות חמה
+const lamps = [];
+function lamp(x, y, z, k, dist = 6) {
+  const l = new THREE.PointLight('#ffd7a6', 0, dist, 2);
+  l.position.set(x, y, z);
+  l.userData.k = k;
+  scene.add(l);
+  lamps.push(l);
+}
+lamp(2.0, 2.55, 5.2, 5);          // סלון
+lamp(1.75, 1.85, 7.3, 4, 5);      // מעל שולחן האוכל
+lamp(2.25, 1.65, 9.47, 3.5, 5);   // מעל האי
+lamp(5.7, 2.6, 8.6, 3, 6);        // מבואה וכניסה
+lamp(8.5, 2.6, 7.8, 2.5, 6);      // מסדרון
+lamp(4.9, 2.6, 2.5, 4, 6);        // ממ"ד
+lamp(8.45, 2.6, 5.4, 4, 6);       // חדר ילדים
+lamp(13.0, 2.6, 5.4, 4, 6);       // חדר הורים
+lamp(10.9, 2.55, 5.0, 2.5, 4);    // מקלחת הורים
+lamp(6.0, 2.5, 4.7, 2.2, 3);      // חדר רחצה
+const gardenLights = [];
+for (const x of [1.35, 8.5]) {
+  const l = new THREE.PointLight('#ffcf96', 0, 7, 2);
+  l.position.set(x, 2.45, 3.3);
+  scene.add(l);
+  gardenLights.push(l);
+}
+
+// כיפת שמיים: מעבר צבע + הילת שמש + כוכבים בלילה (קריאת ציור אחת, ללא טקסטורות)
+const skyU = {
+  top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, ground: { value: new THREE.Color() },
+  sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, night: { value: 0 }
+};
+const sky = new THREE.Mesh(new THREE.SphereGeometry(95, 32, 16), new THREE.ShaderMaterial({
+  uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vDir;
+    void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 top, horizon, ground, sunCol, sunDir; uniform float night; varying vec3 vDir;
+    float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 45.164))) * 43758.5453); }
+    void main() {
+      vec3 d = normalize(vDir);
+      vec3 c = d.y > 0.0 ? mix(horizon, top, pow(min(d.y * 1.6, 1.0), 0.6)) : mix(horizon, ground, min(-d.y * 6.0, 1.0));
+      float s = max(dot(d, normalize(sunDir)), 0.0);
+      c += sunCol * (pow(s, 900.0) * 8.0 + pow(s, 10.0) * 0.4);
+      if (night > 0.0 && d.y > 0.04) c += vec3(step(0.9976, hash(floor(d * 360.0)))) * night * smoothstep(0.04, 0.3, d.y);
+      gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+}));
+sky.position.set(7, 0, 6);
+sky.renderOrder = -1;
+sky.frustumCulled = false;
+scene.add(sky);
+
+// סצנת סביבה קטנה (חדר עם חלונות ומנורות) שממנה נוצרת מפת ההשתקפויות ב-PMREM.
+// היא נצבעת לפי השעה ומחושבת מחדש לכל היותר כמה פעמים בשנייה – ההשתקפויות ברצפה ובזכוכית מגיבות לתאורה.
+const envScene = new THREE.Scene();
+const envMat = {
+  room: new THREE.MeshBasicMaterial({ side: THREE.BackSide }), floor: new THREE.MeshBasicMaterial(),
+  win: new THREE.MeshBasicMaterial(), lamp: new THREE.MeshBasicMaterial()
+};
+{
+  const room = new THREE.Mesh(new THREE.BoxGeometry(14, 2.8, 10), envMat.room);
+  room.position.y = -0.2;
+  envScene.add(room);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), envMat.floor);
+  fl.rotation.x = -Math.PI / 2;
+  fl.position.y = -1.58;
+  envScene.add(fl);
+  for (const [x, w, y, h] of [[-4, 2.6, -0.4, 2.4], [1.5, 1.8, -0.4, 2.4], [5, 1.7, 0, 1.4]]) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), envMat.win);
+    p.position.set(x, y, -4.98);
+    envScene.add(p);
+  }
+  const sw = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), envMat.win);
+  sw.position.set(-3, 0.1, 4.98);
+  sw.rotation.y = Math.PI;
+  envScene.add(sw);
+  for (let i = 0; i < 6; i++) {
+    const c = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), envMat.lamp);
+    c.rotation.x = Math.PI / 2;
+    c.position.set(-5 + i * 2, 1.18, (i % 2) * 2.4 - 1.2);
+    envScene.add(c);
+  }
+}
+// חומרים מבריקים עם עוצמת השתקפות משלהם (יחסית לסביבה הנוכחית)
+const ENV_MATS = [];
+for (const [k, v] of [['floorMain', 1.0], ['floorBed', 0.7], ['floorBath', 0.9], ['floorEns', 0.9], ['wallBath', 0.9], ['wallEns', 0.9],
+  ['splash', 0.9], ['quartz', 1.0], ['glass', 2.2], ['glassware', 1.6], ['mirror', 1.5], ['steel', 1.1], ['steelDark', 1.0], ['brass', 1.1],
+  ['black', 0.8], ['pendant', 0.9], ['darkGlass', 1.2], ['tv', 1.0], ['ceramic', 0.9], ['basinIn', 0.9], ['frameArt', 0.8]]) {
+  M[k].userData.envK = v;
+  ENV_MATS.push(M[k]);
+}
+let envRT = null;
+function rebuildEnv() {
+  const rt = pmrem.fromScene(envScene, 0.02, 0.05, 30);
+  scene.environment = rt.texture;
+  for (const m of ENV_MATS) m.envMap = rt.texture;
+  if (envRT) envRT.dispose();     // שחרור מפת הסביבה הקודמת – בלי דליפת זיכרון
+  envRT = rt;
+}
+
+// ספוטים שקועים (קוסמטיים)
+[[1.0, 4.6], [3.0, 4.6], [1.0, 6.0], [3.0, 6.0], [0.9, 9.9], [0.9, 10.7], [2.0, 10.95], [5.75, 9.0], [5.75, 9.8],
+ [5.6, 7.6], [7.6, 7.8], [9.0, 7.8], [10.9, 7.4], [4.9, 2.5], [8.45, 5.4], [13.0, 5.4], [5.95, 4.7], [6.0, 6.05],
+ [10.9, 5.0], [4.4, 8.9], [4.1, 10.7], [4.65, 5.0]].forEach(([x, z]) => spot(x, z));
+
+/* =========================================================
+   שעות היום: נקודות מפתח שביניהן מתבצעת אינטרפולציה רציפה
+   ========================================================= */
+const TOD = [
+  // שעה  שמיים-עליון  אופק       שמש        עוצמה  שמיים-חצי   קרקע      עוצמה  חלון       עוצמה  חשיפה  סביבה
+  [6.0,  '#8fb0d6', '#f2c7a5', '#ffb07a', 1.4, '#c8d4ea', '#8a7c6d', 0.42, '#ffe0c6', 1.6,  1.02, 0.55],
+  [7.5,  '#6ea2d8', '#d9e7f2', '#ffe2bf', 2.6, '#dfeaff', '#a39580', 0.68, '#eef4ff', 2.8,  1.04, 0.70],
+  [12.0, '#5b94d6', '#d2e4f3', '#fff4e6', 3.0, '#e8f2ff', '#a89a85', 0.80, '#f2f7ff', 3.2,  1.00, 0.75],
+  [15.5, '#699dd6', '#dbe5ee', '#ffeacc', 3.0, '#e5eefb', '#a49480', 0.76, '#f4f3ee', 3.1,  1.02, 0.72],
+  [17.1, '#7c95c2', '#ffc48c', '#ffb25e', 3.4, '#f0d6bb', '#9a7f66', 0.55, '#ffd6a6', 2.6,  1.08, 0.60],
+  [18.0, '#566a9c', '#ff9558', '#ff8a3c', 1.6, '#d8b6a6', '#6f5a4c', 0.36, '#ffbd8c', 1.5,  1.12, 0.42],
+  [18.8, '#24365c', '#b07672', '#ff8a3c', 0.0, '#6f7fa8', '#3a3430', 0.18, '#9fb2d9', 0.55, 1.16, 0.25],
+  [20.0, '#0b1326', '#28304e', '#9fb6e6', 0.2, '#2c3858', '#1f1c1a', 0.06, '#5c6f99', 0.12, 1.12, 0.16],
+  [23.0, '#060a15', '#141a2c', '#9fb6e6', 0.22, '#1a2238', '#141210', 0.04, '#3d4a6a', 0.05, 1.12, 0.14]
+].map(r => ({ t: r[0], top: new THREE.Color(r[1]), hor: new THREE.Color(r[2]), sunC: new THREE.Color(r[3]), sunI: r[4],
+  hs: new THREE.Color(r[5]), hg: new THREE.Color(r[6]), hI: r[7], wc: new THREE.Color(r[8]), wI: r[9], exp: r[10], env: r[11] }));
+const cur = { top: new THREE.Color(), hor: new THREE.Color(), sunC: new THREE.Color(), hs: new THREE.Color(), hg: new THREE.Color(), wc: new THREE.Color() };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// מסלול שמש קיצי בקו רוחב 32° (זריחה מצפון-מזרח, שקיעה מצפון-מערב – נכנסת לזיגוג הצפוני),
+// דחוס כך שהזריחה ב-06:00 והשקיעה ב-18:00. בלילה: ירח מלא העולה במזרח.
+const DEG = Math.PI / 180, LAT = 32 * DEG;
+const SUN_DEC = 20 * DEG, SUN_H0 = Math.acos(-Math.tan(LAT) * Math.tan(SUN_DEC));
+const MOON_DEC = -12 * DEG, MOON_H0 = Math.acos(-Math.tan(LAT) * Math.tan(MOON_DEC));
+function skyDir(h, dec, out) {
+  const el = Math.asin(Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(h));
+  const az = Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(LAT) - Math.tan(dec) * Math.cos(LAT)); // מהדרום, חיובי למערב
+  return out.set(-Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+}
+const sunV = new THREE.Vector3(), moonV = new THREE.Vector3(), lastLightDir = new THREE.Vector3();
+const tmpC = new THREE.Color(), BOUNCE = new THREE.Color('#fff1e2'), DAYWALL = new THREE.Color('#d9d2c8');
+let lastLightI = -1, envKey = '', envDirty = true;
+
+/* =========================================================
+   3 סגנונות עיצוב: [צבע, חספוס, טקסטורה, sheen לבד / metalness למתכת]
+   כל המשבצות קיימות בכל סגנון → החלפה = עדכון uniforms בלבד
+   ========================================================= */
+const STYLES = {
+  warm: {
+    light: { lamp: '#ffd2a0', mul: 1.0, exp: 0, env: 1.0, shade: '#ffd9a8' },
+    mats: {
+      wall: ['#efe7dc', 0.93], accentMaster: ['#c9a58b'], accentKids: ['#b9c4ad'], accentMamad: ['#cbd5d8'],
+      floorMain: ['#f1e9dd', 0.4, 'limeTile'], floorBed: ['#e2c39c', 0.5, 'plank'], floorBath: ['#ffffff', 0.4, 'bathFloor'],
+      wallBath: ['#ffffff', 0.22, 'bathWall'], floorEns: ['#ffffff', 0.35, 'ensFloor'], wallEns: ['#ffffff', 0.25, 'ensWall'],
+      splash: ['#ffffff', 0.28, 'splash'], quartz: ['#f1ebe2', 0.3, 'lime'], oak: ['#d9b48a', 0.6, 'grain'], walnut: ['#8a6446', 0.5, 'grain'],
+      sofa: ['#d8c9b6', 1, 'linen', 0.3], sofaDark: ['#b9a690', 1, 'linen', 0.3], terracotta: ['#b8673f', 1, 'linen', 0.3],
+      sage: ['#8f9c7a', 1, 'linen', 0.3], mustard: ['#c9a04f', 1, 'linen', 0.3], headboard: ['#a88f78', 1, 'linen', 0.3],
+      drape: ['#cbb79f', 1, 'linen', 0.3], throwKnit: ['#c47a52', 1, 'boucle', 0.3],
+      linen: ['#f4efe6'], duvetMaster: ['#d9c7b3'], duvetKids: ['#b8c7d6'], duvetMamad: ['#e8c9a8'], sheer: ['#f3eee6'],
+      rugLiving: ['#e6dccd', 1, 'rug0'], rugDining: ['#ddd2c2', 1, 'rug1'], rugMaster: ['#e9dfd2', 1, 'rug2'], rugKids: ['#dfe6d8', 1, 'rug1'], rugRunner: ['#d9cdbb', 1, 'rug1'],
+      black: ['#1c1b1a', 0.45, null, 0.3], brass: ['#1f1e1d', 0.38, null, 0.4], pendant: ['#2a2724', 0.5, null, 0.3], frameArt: ['#1d1c1b', 0.45, null, 0.3],
+      white: ['#f2eee7', 0.55], sageCab: ['#a7b49a', 0.55], shadeFabric: ['#efe6d6', 0.9], pot: ['#a8653f', 0.85], potStone: ['#cfc6b8', 0.9]
+    }
+  },
+  scandi: {
+    light: { lamp: '#ffe2c4', mul: 1.1, exp: 0.04, env: 1.1, shade: '#ffe6c8' },
+    mats: {
+      wall: ['#f7f5f1', 0.93], accentMaster: ['#d9dcd3'], accentKids: ['#d6e0e6'], accentMamad: ['#ecdcd3'],
+      floorMain: ['#f6ecdf', 0.5, 'plank'], floorBed: ['#f6ecdf', 0.52, 'plank'], floorBath: ['#f4f4f2', 0.35, 'marbleSmall'],
+      wallBath: ['#fbfbfa', 0.2, 'whiteTile'], floorEns: ['#d9d6d1', 0.35, 'ensFloor'], wallEns: ['#fbfbfa', 0.2, 'whiteTile'],
+      splash: ['#fbfbfa', 0.2, 'whiteTile'], quartz: ['#ffffff', 0.2, 'marble'], oak: ['#f1e2cc', 0.62, 'grain'], walnut: ['#e6d3b8', 0.6, 'grain'],
+      sofa: ['#efe9df', 1, 'boucle', 0.2], sofaDark: ['#e3dbcf', 1, 'boucle', 0.2], terracotta: ['#d9b8ae', 1, 'linen', 0.3],
+      sage: ['#b7c4b0', 1, 'linen', 0.3], mustard: ['#b9c9d6', 1, 'linen', 0.3], headboard: ['#e4ddd2', 1, 'boucle', 0.2],
+      drape: ['#ece8e1', 1, 'linen', 0.3], throwKnit: ['#c9d4c4', 1, 'boucle', 0.2],
+      linen: ['#ffffff'], duvetMaster: ['#f2efe9'], duvetKids: ['#dfe8ef'], duvetMamad: ['#f1dcd3'], sheer: ['#ffffff'],
+      rugLiving: ['#f2efe8', 1, 'rug1'], rugDining: ['#eeeae2', 1, 'rug1'], rugMaster: ['#f3f0ea', 1, 'rug2'], rugKids: ['#e8eef0', 1, 'rug0'], rugRunner: ['#ebe6dc', 1, 'rug1'],
+      black: ['#d8bf9a', 0.6, null, 0], brass: ['#c9c9c5', 0.3, null, 0.85], pendant: ['#f3f1ec', 0.7, null, 0], frameArt: ['#e3cfb2', 0.6, null, 0],
+      white: ['#fbfaf7', 0.55], sageCab: ['#d6e0e6', 0.55], shadeFabric: ['#fbf8f2', 0.9], pot: ['#f1efe9', 0.5], potStone: ['#e3e0da', 0.8]
+    }
+  },
+  lux: {
+    light: { lamp: '#ffc488', mul: 0.95, exp: -0.02, env: 0.95, shade: '#ffc890' },
+    mats: {
+      wall: ['#e9dfd2', 0.9], accentMaster: ['#7b6a5d'], accentKids: ['#c9b8a6'], accentMamad: ['#b9c2b8'],
+      floorMain: ['#ffffff', 0.12, 'goldTile'], floorBed: ['#8f6a4c', 0.42, 'plank'], floorBath: ['#ffffff', 0.15, 'goldTile'],
+      wallBath: ['#ffffff', 0.12, 'goldSlab'], floorEns: ['#6b625a', 0.25, 'ensFloor'], wallEns: ['#ffffff', 0.12, 'goldSlab'],
+      splash: ['#ffffff', 0.12, 'goldSlab'], quartz: ['#ffffff', 0.12, 'gold'], oak: ['#7a5238', 0.45, 'grain'], walnut: ['#4e3424', 0.35, 'grain'],
+      sofa: ['#8c7360', 0.8, 'velvet', 0.9], sofaDark: ['#6b5a4c', 0.8, 'velvet', 0.9], terracotta: ['#3f5446', 0.8, 'velvet', 0.9],
+      sage: ['#b48f5b', 0.8, 'velvet', 0.9], mustard: ['#6e2f2f', 0.8, 'velvet', 0.9], headboard: ['#5c4a3d', 0.8, 'velvet', 0.9],
+      drape: ['#6f5a49', 0.8, 'velvet', 0.9], throwKnit: ['#d2b48c', 1, 'boucle', 0.4],
+      linen: ['#efe6d8'], duvetMaster: ['#cdb9a0'], duvetKids: ['#c8d0d6'], duvetMamad: ['#e4d3bd'], sheer: ['#efe4d3'],
+      rugLiving: ['#cdb7a0', 1, 'rug2'], rugDining: ['#bfa58a', 1, 'rug0'], rugMaster: ['#d4c1ab', 1, 'rug2'], rugKids: ['#d8cdbf', 1, 'rug0'], rugRunner: ['#b59c82', 1, 'rug0'],
+      black: ['#b8955a', 0.28, null, 0.95], brass: ['#c8a265', 0.22, null, 1], pendant: ['#c39d5f', 0.2, null, 1], frameArt: ['#b8955a', 0.3, null, 0.95],
+      white: ['#efe7dc', 0.5], sageCab: ['#9aa39a', 0.5], shadeFabric: ['#e7d6bd', 0.9], pot: ['#2b2826', 0.35], potStone: ['#b9a48a', 0.8]
+    }
+  }
+};
+for (const k in STYLES) { const L = STYLES[k].light; L.lampC = new THREE.Color(L.lamp); L.shadeC = new THREE.Color(L.shade); }
+
+let todNow = 10.5, todTarget = 10.5, todDirty = true;
+
+function applyTOD(t) {
+  const st = STYLES[curStyle].light;
+  let i = 0;
+  while (i < TOD.length - 2 && t > TOD[i + 1].t) i++;
+  const a = TOD[i], b = TOD[i + 1];
+  const f = smooth(0, 1, (t - a.t) / (b.t - a.t));
+  for (const k in cur) cur[k].lerpColors(a[k], b[k], f);
+  const L = (k) => a[k] + (b[k] - a[k]) * f;
+  const day = Math.min(1, L('wI') / 3.2);
+  const lampF = smooth(17.2, 18.8, t);
+  const spotF = smooth(17.8, 19.2, t) * (1 - 0.35 * smooth(21.5, 23, t));
+  const outF = smooth(17.8, 18.8, t);
+  const night = smooth(18.2, 19.8, t);
+
+  // שמש / ירח – תנועה לאורך הקשת, עוצמה לפי גובה מעל האופק
+  skyDir((t - 12) / 6 * SUN_H0, SUN_DEC, sunV);
+  skyDir((t - 24) / 6 * MOON_H0, MOON_DEC, moonV);
+  const useMoon = t > 18.5;
+  const dir = useMoon ? moonV : sunV;
+  const up = useMoon ? smooth(0.03, 0.2, moonV.y) * smooth(18.6, 19.6, t) : smooth(-0.03, 0.06, sunV.y);
+  sun.position.copy(SUN_TARGET).addScaledVector(dir, 30);
+  sun.color.copy(cur.sunC);
+  sun.intensity = L('sunI') * up;
+  if (dir.angleTo(lastLightDir) > 0.0004 || (sun.intensity > 0) !== (lastLightI > 0)) {
+    renderer.shadowMap.needsUpdate = true;   // הצל מחושב רק כשהשמש זזה בפועל
+    lastLightDir.copy(dir);
+  }
+  lastLightI = sun.intensity;
+
+  hemi.color.copy(cur.hs);
+  hemi.groundColor.copy(cur.hg);
+  hemi.intensity = L('hI');
+  for (const l of winLights) { l.color.copy(cur.wc); l.intensity = L('wI') * l.userData.k; }
+  tmpC.copy(BOUNCE).lerp(st.lampC, lampF);
+  for (const l of lamps) { l.color.copy(tmpC); l.intensity = l.userData.k * (0.38 * day * (1 - lampF) + lampF * st.mul * 1.1); }
+  for (const l of gardenLights) l.intensity = 3 * outF;
+
+  // חומרים זוהרים: אהילים, נורות, ספוטים, לד, נרות ופנסי גינה
+  M.shadeFabric.emissive.copy(st.shadeC);
+  M.shadeFabric.emissiveIntensity = 0.03 + 1.1 * lampF;
+  M.bulb.emissiveIntensity = 0.15 + 3.2 * lampF;
+  M.spot.emissiveIntensity = 0.2 + 1.8 * spotF;
+  M.led.emissive.copy(st.shadeC);
+  M.led.emissiveIntensity = 2.2 * lampF;
+  M.flame.emissiveIntensity = 3 * smooth(18.4, 19.4, t);
+  M.sconce.emissiveIntensity = 2.5 * outF;
+  M.glass.opacity = 0.14 + 0.14 * night;
+
+  // שמיים, ערפל ורקע
+  skyU.top.value.copy(cur.top);
+  skyU.horizon.value.copy(cur.hor);
+  skyU.ground.value.copy(cur.hg).multiplyScalar(0.55);
+  skyU.sunDir.value.copy(sunV);
+  skyU.sunCol.value.copy(cur.sunC).multiplyScalar(smooth(-0.04, 0.04, sunV.y));
+  skyU.night.value = night;
+  scene.fog.color.copy(cur.hor);
+  scene.background.copy(cur.hor);
+  renderer.toneMappingExposure = L('exp') + st.exp;
+
+  // השתקפויות: עוצמת הסביבה + צביעת סצנת הסביבה
+  const env = L('env') * st.env;
+  scene.environmentIntensity = env;
+  for (const m of ENV_MATS) m.envMapIntensity = m.userData.envK * env;
+  envMat.room.color.copy(DAYWALL).multiplyScalar(0.1 + 0.45 * day).add(tmpC.copy(st.lampC).multiplyScalar(0.25 * lampF));
+  envMat.floor.color.copy(envMat.room.color).multiplyScalar(0.7);
+  envMat.win.color.copy(cur.wc).multiplyScalar(0.15 + 1.4 * L('wI'));
+  envMat.lamp.color.copy(st.lampC).multiplyScalar(0.3 + 7 * spotF);
+  const key = curStyle + Math.round(t * 4);
+  if (key !== envKey) { envKey = key; envDirty = true; }
+}
+
+const PHASES = [[7, 'זריחה'], [11.5, 'בוקר'], [14.5, 'צהריים'], [16.8, 'אחר הצהריים'], [18.2, 'שעת זהב'], [19.5, 'דמדומים'], [99, 'לילה']];
+function todLabel(t) {
+  const h = Math.floor(t), m = Math.floor((t - h) * 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · ${PHASES.find(p => t < p[0])[1]}`;
+}
+
+function applyStyle(key) {
+  const S = STYLES[key];
+  for (const name in S.mats) {
+    const [c, r, t, x] = S.mats[name], m = M[name];
+    m.color.set(c);
+    if (r !== undefined) m.roughness = r;
+    if (t) {
+      m.map = PX[t].map;
+      if (m.roughnessMap) { m.roughnessMap = PX[t].rb; m.bumpMap = PX[t].rb; }
+    }
+    if (x !== undefined) { if (m.isMeshPhysicalMaterial) m.sheen = x; else m.metalness = x; }
+  }
+  artMats.forEach((am, i) => { am.map = ART[key][i]; });
+  for (const k in DECOR) DECOR[k].visible = k === key;
+  curStyle = key;
+  renderer.shadowMap.needsUpdate = true;
+  todDirty = true;
+}
+
+/* =========================================================
+   חדרים: תוויות, זיהוי מיקום וקפיצה
+   ========================================================= */
+const ROOMS = [
+  { name: 'מקלחת הורים', dims: '1.59 × 2.36', rect: [10.11, 3.9, 11.7, 6.26], label: [10.9, 5.0], tp: [10.55, 5.85, -0.5] },
+  { name: 'חדר הורים', dims: '2.80 × 3.37', rect: [11.7, 3.9, 14.6, 7.27], label: [13.1, 5.4], tp: [12.1, 6.2, -1.1] },
+  { name: 'מבואת הורים', dims: '1.59 × 2.14', rect: [10.11, 6.3, 11.7, 8.5], label: [10.9, 7.6], tp: [10.55, 7.85, -1.0] },
+  { name: 'חדר ילדים', dims: '3.11 × 3.12', rect: [6.9, 3.9, 10.01, 7.07], label: [8.45, 5.0], tp: [9.0, 6.5, 0.45] },
+  { name: 'חדר רחצה', dims: '1.60 × 1.60', rect: [5.2, 3.9, 6.8, 5.55], label: [6.0, 4.7], tp: [4.72, 4.33, -Math.PI / 2] },
+  { name: 'שירותי אורחים', dims: '1.60 × 0.93', rect: [5.2, 5.55, 6.8, 6.58], label: [6.0, 6.05], tp: [5.9, 7.1, 0] },
+  { name: 'ממ״ד · חדר ילדים', dims: '3.88 × 2.39', rect: [2.95, 1.3, 6.85, 3.78], label: [4.9, 2.4], tp: [4.7, 3.2, -0.7] },
+  { name: 'מבואת ממ״ד', dims: '', rect: [4.25, 3.78, 5.1, 6.0], label: null, tp: null },
+  { name: 'מסדרון', dims: 'רוחב 1.40', rect: [6.9, 7.07, 10.11, 8.5], label: [8.0, 7.8], tp: [7.4, 7.8, -Math.PI / 2] },
+  { name: 'פינת כביסה', dims: '', rect: [3.8, 8.15, 5.05, 9.4], label: [4.4, 8.85], tp: null },
+  { name: 'מרפסת שירות', dims: '', rect: [3.05, 10.0, 5.1, 11.3], label: [4.15, 10.75], tp: [3.9, 9.65, 3.0] },
+  { name: 'מטבח', dims: '3.66 × 3.03', rect: [0, 8.27, 3.7, 11.3], label: [1.6, 10.2], tp: [3.3, 8.7, 2.4] },
+  { name: 'כניסה', dims: '', rect: [5.1, 8.5, 6.4, 10.45], label: [5.75, 9.5], tp: [5.7, 9.9, 0] },
+  { name: 'פינת אוכל', dims: '', rect: [0, 6.6, 4.25, 8.27], label: [1.75, 7.3], tp: [3.4, 7.6, 1.3] },
+  { name: 'סלון', dims: '4.15 × 4.33', rect: [0, 3.78, 4.25, 6.6], label: [2.0, 5.0], tp: [3.0, 6.62, 0.75] },
+  { name: 'מבואה', dims: '', rect: [4.25, 6.0, 6.9, 8.5], label: null, tp: null },
+  { name: 'גינה', dims: '25.12 מ״ר', rect: [0, 0, 10.0, 3.78], label: [8.6, 3.0], tp: [8.15, 3.2, -0.6] },
+  { name: 'גינה · פינת אוכל', dims: '', rect: [-1, -1, -1, -1], label: [1.25, 0.7], tp: [2.25, 3.1, 0.6] },
+  { name: 'לובי הבניין', dims: '', rect: [5.1, 10.45, 6.65, 12.0], label: null, tp: null }
+];
+
+const labels = [];
+for (const r of ROOMS) {
+  if (!r.label) continue;
+  const div = document.createElement('div');
+  div.className = 'label';
+  div.innerHTML = `<b>${r.name}</b>${r.dims ? `<span dir="ltr">${r.dims}</span>` : ''}`;
+  div.addEventListener('pointerdown', (e) => e.stopPropagation());
+  div.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (r.tp) { endTour(); goTo(r.tp); setMode('fp'); }
+  });
+  const obj = new CSS2DObject(div);
+  obj.position.set(r.label[0], H + 0.35, r.label[1]);
+  obj.visible = false;
+  scene.add(obj);
+  labels.push(obj);
+}
+
+const roomSel = document.getElementById('roomSel');
+ROOMS.forEach((r, i) => {
+  if (!r.tp) return;
+  const opt = document.createElement('option');
+  opt.value = String(i);
+  opt.textContent = r.name;
+  roomSel.appendChild(opt);
+});
+roomSel.addEventListener('change', () => {
+  const r = ROOMS[Number(roomSel.value)];
+  if (r && r.tp) {
+    endTour();                 // בחירת חדר באמצע הסיור – עוצרת אותו וקופצת לחדר
+    goTo(r.tp);
+    setMode('fp');
+  }
+  roomSel.value = '';
+  roomSel.blur();
+});
+
+function roomAt(x, z) {
+  for (const r of ROOMS) {
+    const [x1, z1, x2, z2] = r.rect;
+    if (x >= x1 && x <= x2 && z >= z1 && z <= z2) return r.name;
+  }
+  return '';
+}
+
+/* =========================================================
+   ניווט: גוף ראשון + בית בובות
+   ========================================================= */
+const MU = THREE.MathUtils;
+const fp = { x: 5.7, z: 9.9, yaw: 0, pitch: -0.04 };
+function goTo(tp) {
+  fp.x = tp[0];
+  fp.z = tp[1];
+  fp.yaw = tp[2];
+  fp.pitch = -0.05;
+  glide.y = glideTarget(fp.x, fp.z);   // קפיצה לחדר: מתחילים ישר בגובה הנכון, בלי "צניחה"
+  glide.v = 0;
+}
+
+// עומק החדירה הכולל לתוך מתנגשים קשיחים (0 = מקום פנוי): קירות, מעקות, ארונות וכלים סניטריים.
+// הגוף עגול (מרחק אמיתי מהתיבה), כך שפינות לא "נועלות" מעבר אלכסוני שרחב מקוטר הגוף – למשל בכניסה לחדר ההורים.
+// רהיטים "רכים" לא חוסמים – מעליהם המבט מרחף (ראו glideTarget). מתנגשים של סגנון אחר מדולגים.
+function pen(x, z) {
+  let p = 0;
+  for (const b of colliders) {
+    if (b.soft || (b.style && b.style !== curStyle)) continue;
+    const dx = Math.max(b.minX - x, 0, x - b.maxX), dz = Math.max(b.minZ - z, 0, z - b.maxZ);
+    if (dx >= RADIUS || dz >= RADIUS) continue;
+    if (dx > 0 || dz > 0) p += Math.max(0, RADIUS - Math.hypot(dx, dz));
+    else p += RADIUS + Math.min(x - b.minX, b.maxX - x, z - b.minZ, b.maxZ - z);
+  }
+  return p;
+}
+
+// ריחוף מעל רהיטים: כשהגוף נכנס לטביעת הרגל של רהיט רך, גובה המבט עולה בהדרגה לפי גובה הרהיט,
+// וחוזר לגובה העיניים אחרי שמתרחקים ממנו. מתחת לגוף תאורה תלוי או לשמשייה העלייה מוגבלת, כדי לא להיכנס לתוכם.
+const GLIDE_UP = 0.16, GLIDE_DOWN = 0.28;     // זמני ההחלקה (שניות): עלייה זריזה, ירידה רגועה
+const LIFT_MAX = 0.32;                        // העלייה המרבית מעל גובה העיניים
+const glide = { y: EYE, v: 0 };
+// תקרה רכה מתחת למנורה תלויה או לשמשייה: 12 ס"מ מתחת לנורה / לשפת הבד, ונפתחת בהדרגה עד 60 ס"מ מסביב
+function hangCap(x, z) {
+  let cap = EYE + LIFT_MAX;
+  for (const h of hangers) {
+    const d = Math.hypot(x - h.x, z - h.z);
+    if (d >= h.r + 0.6) continue;
+    const low = Math.max(EYE, h.bottom - 0.12);
+    cap = Math.min(cap, low + (EYE + LIFT_MAX - low) * MU.smoothstep(d, h.r + 0.05, h.r + 0.6));
+  }
+  return cap;
+}
+function glideTarget(x, z) {
+  let lift = 0;
+  for (const b of colliders) {
+    if (!b.soft || (b.style && b.style !== curStyle)) continue;
+    const d = Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
+    if (d >= RADIUS + 0.06) continue;
+    lift = Math.max(lift, (1 - MU.smoothstep(d, 0.06, RADIUS + 0.06)) * MU.clamp(0.42 * b.top, 0.12, LIFT_MAX));
+  }
+  return Math.min(EYE + lift, hangCap(x, z));
+}
+// SmoothDamp – קפיץ מרוסן קריטית: תאוצה והאטה רכות, בלי לחרוג מעבר ליעד.
+// התקרה שמתחת לגופים התלויים נאכפת גם על הגובה בפועל, כדי שהשהיית הירידה לא תכניס את המבט לתוך מנורה.
+function stepGlide(dt) {
+  const target = glideTarget(fp.x, fp.z);
+  const om = 2 / (target > glide.y ? GLIDE_UP : GLIDE_DOWN), k = om * dt;
+  const ex = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
+  const ch = glide.y - target, tmp = (glide.v + om * ch) * dt;
+  glide.v = (glide.v - om * tmp) * ex;
+  let y = target + (ch + tmp) * ex;
+  if ((target > glide.y) === (y > target)) { y = target; glide.v = 0; }
+  const cap = hangCap(fp.x, fp.z);
+  if (y > cap) { y = cap; glide.v = Math.min(glide.v, 0); }
+  glide.y = y;
+}
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.08;
+orbit.maxPolarAngle = 1.45;
+orbit.minDistance = 4;
+orbit.maxDistance = 60;
+orbit.target.set(7.3, 0, 5.8);
+orbit.enabled = false;
+
+const modeBtn = document.getElementById('modeBtn');
+const crosshair = document.getElementById('crosshair');
+const roomPill = document.getElementById('roomName');
+const lockHint = document.getElementById('lockHint');
+const canvas = renderer.domElement;
+
+let mode = 'fp';
+let started = false;
+
+// תווית החדר תמיד מתחת לסרגל העליון – גם כשהוא נשבר לשתי שורות
+const topbar = document.querySelector('.topbar');
+const tourHint = document.getElementById('tourHint');
+function placeRoomPill() {
+  const top = Math.round(topbar.getBoundingClientRect().bottom + 8) + 'px';
+  roomPill.style.top = top;
+  tourHint.style.top = top;
+}
+new ResizeObserver(placeRoomPill).observe(topbar);
+
+// מסך לאורך (טלפון): זווית אנכית רחבה יותר, כדי שהמבט האופקי לא ייראה כמו חריץ צר
+function fpFov() {
+  return Math.max(70, Math.min(90, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI / 6) / camera.aspect))));
+}
+
+// תנוחת בית הבובות. במסך צר מרחיקים את המצלמה עד שכל רוחב הדירה נכנס לתמונה; בטלפון לאורך – מבט תלול יותר, קרוב לתוכנית.
+// משותפת ל-setMode ולסוף הסיור, כך שהנחיתה מסתיימת בדיוק בתנוחה שה-OrbitControls ממשיך ממנה.
+const DOLL_TARGET = new THREE.Vector3(7.3, 0, 5.8);
+const MODE_LBL = { fp: '🏠 <span class="xl">מבט </span>בית בובות', doll: '🚶 <span class="xl">מעבר ל</span>גוף ראשון' };
+function dollPose(out) {
+  const d = 22.5 * Math.max(1, 1.08 / camera.aspect), el = camera.aspect < 0.8 ? 1.08 : 0.857;
+  return out.set(DOLL_TARGET.x, d * Math.sin(el), DOLL_TARGET.z + d * Math.cos(el));
+}
+
+function setMode(m) {
+  mode = m;
+  const doll = m === 'doll';
+  ceilingGroup.visible = !doll;
+  renderer.shadowMap.needsUpdate = true;
+  labels.forEach(l => { l.visible = doll; });
+  orbit.enabled = doll;
+  crosshair.style.display = doll ? 'none' : 'block';
+  roomPill.style.display = doll ? 'none' : 'block';
+  modeBtn.innerHTML = MODE_LBL[doll ? 'doll' : 'fp'];
+  if (doll) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    camera.fov = 45;
+    camera.updateProjectionMatrix();
+    dollPose(camera.position);
+    orbit.target.copy(DOLL_TARGET);
+    orbit.update();
+  } else {
+    camera.fov = fpFov();
+    camera.updateProjectionMatrix();
+  }
+  updateLockHint();
+}
+// בזמן הסיור הכפתור מציג "בית בובות": עוצר את הסיור ועובר ישר למבט מלמעלה (בעלייה הסופית – מאיץ את הנחיתה)
+function toggleMode() {
+  if (tour.on) { stopTour('doll'); return; }
+  setMode(mode === 'fp' ? 'doll' : 'fp');
+}
+modeBtn.addEventListener('click', () => { toggleMode(); modeBtn.blur(); });
+
+// במסך מגע הטיפ התחתון מסביר את המחוות, ונעלם אחרי ההליכה הראשונה בשתי אצבעות
+const coarse = matchMedia('(pointer: coarse)');
+let walkedByTouch = false;
+function updateLockHint() {
+  const locked = document.pointerLockElement === canvas;
+  const touch = coarse.matches;
+  lockHint.textContent = touch ? 'גרירה – מבט · שתי אצבעות – הליכה קדימה' : 'לחצו על המסך כדי לשלוט במבט עם העכבר';
+  lockHint.style.display = (mode === 'fp' && started && !locked && !(touch && walkedByTouch)) ? 'block' : 'none';
+}
+
+// מקלדת
+const keys = {};
+addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'SELECT' || (tag === 'INPUT' && e.code.startsWith('Arrow'))) return;
+  keys[e.code] = true;
+  if (!e.repeat) {
+    if (e.code === 'KeyT' && started) { if (tour.on) stopTour(); else startTour(); }
+    // Esc או מקש הליכה עוצרים את הסיור; מקש הליכה שנשאר לחוץ ממשיך מיד בהליכה חופשית מאותה נקודה
+    else if (tour.on && (e.code === 'Escape' || MOVE_KEY.test(e.code))) stopTour();
+  }
+  if (e.code === 'KeyV' && !e.repeat) toggleMode();
+  if (!e.repeat && /^Digit[123]$/.test(e.code)) setStyle(['warm', 'scandi', 'lux'][+e.code.slice(5) - 1]);
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+// עכבר: Pointer Lock, ובמקרה שאינו זמין – גרירה
+let dragging = false;
+canvas.addEventListener('mousedown', () => {
+  if (mode !== 'fp' || !started) return;
+  if (document.pointerLockElement !== canvas) {
+    dragging = true;
+    try {
+      const p = canvas.requestPointerLock();
+      if (p && p.catch) p.catch(() => {});
+    } catch (err) { /* ממשיכים במצב גרירה */ }
+  }
+});
+addEventListener('mouseup', () => { dragging = false; });
+addEventListener('mousemove', (e) => {
+  if (mode !== 'fp') return;
+  const locked = document.pointerLockElement === canvas;
+  if (!locked && !dragging) return;
+  const k = locked ? 0.0022 : 0.0045;
+  fp.yaw -= e.movementX * k;
+  fp.pitch -= e.movementY * k;
+  fp.pitch = Math.max(-1.35, Math.min(1.35, fp.pitch));
+});
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) dragging = false;
+  updateLockHint();
+});
+
+// מגע: גרירה לסיבוב, שתי אצבעות להליכה קדימה
+let touchPrev = null;
+let touchWalk = false;
+canvas.addEventListener('touchstart', (e) => {
+  if (mode !== 'fp') return;
+  touchWalk = e.touches.length >= 2;
+  touchPrev = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  if (touchWalk && !walkedByTouch) { walkedByTouch = true; updateLockHint(); }
+}, { passive: true });
+canvas.addEventListener('touchmove', (e) => {
+  if (mode !== 'fp' || !touchPrev) return;
+  const t = e.touches[0];
+  fp.yaw -= (t.clientX - touchPrev.x) * 0.005;
+  fp.pitch -= (t.clientY - touchPrev.y) * 0.005;
+  fp.pitch = Math.max(-1.35, Math.min(1.35, fp.pitch));
+  touchPrev = { x: t.clientX, y: t.clientY };
+  touchWalk = e.touches.length >= 2;
+}, { passive: true });
+canvas.addEventListener('touchend', (e) => {
+  if (e.touches.length === 0) { touchPrev = null; touchWalk = false; }
+  else touchWalk = e.touches.length >= 2;
+}, { passive: true });
+
+function move(dt) {
+  let f = 0, s = 0;
+  if (keys.KeyW || keys.ArrowUp || touchWalk) f += 1;
+  if (keys.KeyS || keys.ArrowDown) f -= 1;
+  if (keys.KeyD || keys.ArrowRight) s += 1;
+  if (keys.KeyA || keys.ArrowLeft) s -= 1;
+  if (!f && !s) return false;
+  const len = Math.hypot(f, s);
+  f /= len; s /= len;
+  const sp = (keys.ShiftLeft || keys.ShiftRight) ? 3.2 : 1.7;
+  const sy = Math.sin(fp.yaw), cy = Math.cos(fp.yaw);
+  const dx = (-sy * f + cy * s) * sp * dt;
+  const dz = (-cy * f - sy * s) * sp * dt;
+  // תנועה מותרת אם אין חדירה לרהיט/קיר, או אם היא מקטינה חדירה קיימת
+  // (רשת ביטחון למקרה שהחלפת סגנון הוסיפה רהיט בדיוק במקום שבו עומדים)
+  const p0 = pen(fp.x, fp.z), px = pen(fp.x + dx, fp.z);
+  if (px === 0 || px < p0) fp.x += dx;
+  const p1 = pen(fp.x, fp.z), pz = pen(fp.x, fp.z + dz);
+  if (pz === 0 || pz < p1) fp.z += dz;
+  return true;
+}
+
+// מסך פתיחה
+const startEl = document.getElementById('start');
+document.getElementById('startBtn').addEventListener('click', () => {
+  startEl.style.display = 'none';
+  started = true;
+  setMode('fp');
+  try {
+    const p = canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => {});
+  } catch (err) { /* גרירה עדיין זמינה */ }
+  updateLockHint();
+});
+
+// שינוי גודל חלון, זום בדפדפן או מעבר למסך אחר (devicePixelRatio משתנה): הרזולוציה האדפטיבית נשמרת בגבולות החדשים
+function onResize() {
+  const atMax = dpr >= MAX_DPR - 1e-6;
+  MAX_DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  const next = atMax ? MAX_DPR : Math.min(dpr, MAX_DPR);
+  if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); }
+  camera.aspect = innerWidth / innerHeight;
+  if (mode === 'fp') camera.fov = fpFov();
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', onResize);
+
+// אובדן הקשר WebGL (איפוס מנהל ההתקן, לחץ זיכרון): three.js משחזר את המשאבים בעצמו,
+// ומה שצויר על הכרטיס – מפת הסביבה והצללים – נבנה מחדש בפריים הבא
+canvas.addEventListener('webglcontextrestored', () => {
+  envRT = null;                        // שייכת להקשר שאבד – לא משחררים אותה מול ההקשר החדש
+  envDirty = true;
+  renderer.shadowMap.needsUpdate = true;
+});
+
+// מתג סגנונות + סליידר שעות (לא נוגעים במצלמה או במצב הניווט)
+const styleBtns = [...document.querySelectorAll('#styleSeg button')];
+const veil = document.getElementById('veil');
+// לחיצות מהירות ברצף: רק הבחירה האחרונה מוחלת, פעם אחת, והמסך לא מהבהב בין סגנונות ביניים
+let styleReq = curStyle, styleTimer = 0;
+function setStyle(key) {
+  if (key === styleReq) return;
+  styleReq = key;
+  styleBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === key)));
+  // בתחילת הסיור המסך מוסתר לגמרי עד הקפיצה לדלת – החלפת סגנון לא חושפת אותו מוקדם
+  const tourVeil = () => tour.on && tour.phase === 'intro' && !tour.teleported;
+  if (!tourVeil()) veil.style.opacity = '0.35';
+  clearTimeout(styleTimer);
+  styleTimer = setTimeout(() => {
+    if (styleReq !== curStyle) applyStyle(styleReq);
+    if (!tourVeil()) veil.style.opacity = '0';
+  }, 140);
+}
+styleBtns.forEach(b => b.addEventListener('click', () => { setStyle(b.dataset.style); b.blur(); }));
+const todIn = document.getElementById('tod'), todLbl = document.getElementById('todLbl'), playBtn = document.getElementById('playBtn');
+let playing = false;
+todIn.addEventListener('input', () => { todTarget = parseFloat(todIn.value); todLbl.textContent = todLabel(todTarget); });
+todIn.addEventListener('change', () => todIn.blur());
+playBtn.addEventListener('click', () => {
+  playing = !playing;
+  if (playing && todTarget >= 22.9) todTarget = todNow = 6;
+  playBtn.textContent = playing ? '❚❚' : '▶';
+  playBtn.blur();
+});
+
+/* =========================================================
+   סיור מודרך: נסיעה קולנועית מהדלת דרך כל החדרים, עצירה עם כרטיס בכל חדר,
+   ובסוף עלייה חלקה למבט בית בובות. הכול לפי זמן (dt), בלי לגעת בסגנון או בשעה ביום.
+   ========================================================= */
+// at – נקודת העצירה, via – נקודות מעבר. המסלול נבדק מול קירות, דלתות פתוחות ורהיטים בשלושת הסגנונות,
+// עם מרווח לרדיוס הגוף. look – הנקודה שאליה מסתכלים בעצירה [x, גובה, z].
+// room – שם החדר ב-ROOMS: השטח מחושב ממידות התוכנית שלו (אותן מידות שבתוויות בית הבובות).
+// לכניסה ולמרפסת השירות אין מידות בתוכנית – השטח שלהן הוא הערכה לפי המודל, ומסומן ב"כ־".
+const TOUR = [
+  { at: [5.83, 10.95], look: [5.8, 1.5, 8.0] },                                    // לובי הבניין, מול הדלת
+  { at: [5.66, 10.08], look: [6.68, 1.2, 8.38],                                    // מבט אלכסוני אל הארון והמראה
+    name: 'כניסה', size: 'כ־2.5 מ״ר', line: 'ארון כניסה ומראה, ומבואה שמובילה בנוחות לכל חלקי הבית' },
+  { at: [9.2, 6.55], via: [[5.66, 9.16], [5.5, 8.6], [5.62, 8.05], [6.3, 7.78], [8.3, 7.74], [9.06, 7.52], [9.22, 7.07]], look: [7.9, 1.3, 4.0],
+    name: 'חדר ילדים', room: 'חדר ילדים', line: 'דלת הזזה רחבה ישר לגינה – מרחב משחק שממשיך החוצה' },
+  { at: [11.82, 6.78], via: [[9.22, 7.07], [9.42, 7.62], [10.06, 7.79], [10.7, 7.5], [11.35, 7.05]], look: [13.6, 1.25, 4.7],
+    name: 'חדר הורים', room: 'חדר הורים', line: 'סוויטה שקטה בקצה הדירה, עם פינת ישיבה וארון קיר רחב' },
+  { at: [10.6, 6.64], look: [11.25, 1.3, 4.6],
+    name: 'מקלחת הורים', room: 'מקלחת הורים', line: 'מקלחת פרטית צמודה לחדר ההורים – עם חלון, ארון כיור ומקלחון זכוכית' },
+  { at: [5.88, 7.02], via: [[10.5, 7.28], [10.2, 7.7], [9.6, 7.85], [8.0, 7.76], [6.6, 7.66], [5.95, 7.55]], look: [5.85, 0.95, 5.5],
+    name: 'שירותי אורחים', room: 'שירותי אורחים', line: 'שירותים נפרדים לאורחים – ליד הסלון, הרחק מאזור החדרים' },
+  { at: [4.62, 4.33], via: [[5.3, 7.06], [4.86, 6.85], [4.76, 6.2], [4.72, 5.4], [4.65, 4.75]], look: [6.0, 1.3, 4.2],
+    name: 'חדר רחצה', room: 'חדר רחצה', line: 'אמבטיה משפחתית מלאה, ממש ליד חדרי הילדים' },
+  { at: [4.62, 3.4], via: [[4.66, 3.8]], look: [6.2, 1.25, 1.75],                  // מהפתח: מיטה, חלון ופינת משחק
+    name: 'ממ״ד', room: 'ממ״ד · חדר ילדים', line: 'ממ״ד שמשמש חדר ילדים מלא – ביטחון בלי לוותר על חדר' },
+  { at: [3.2, 8.5], via: [[4.7, 3.775], [4.68, 4.8], [4.72, 5.8], [4.82, 6.6], [4.45, 7.38], [3.75, 7.66], [3.35, 7.98]], look: [1.3, 1.2, 10.4],
+    name: 'מטבח', room: 'מטבח', line: 'אי מטבח, משטחי עבודה רחבים וחלון מעל הכיור' },
+  { at: [3.95, 9.66], via: [[3.33, 9.1], [3.45, 9.58]], look: [4.3, 1.35, 11.0],
+    name: 'מרפסת שירות', size: 'כ־2.6 מ״ר', line: 'מרפסת שירות מוסתרת בתריס – לכביסה ולדוד, מחוץ לעין' },
+  { at: [3.15, 7.45], via: [[3.45, 9.6], [3.3, 9.1], [3.25, 8.4], [3.2, 7.95]], look: [1.4, 1.3, 4.3],
+    name: 'סלון', room: 'סלון', line: 'סלון ופינת אוכל בחלל פתוח אחד, עם דלת הזזה רחבה אל הגינה' },
+  { at: [2.05, 3.0], via: [[2.95, 6.88], [2.3, 6.1], [1.62, 5.95], [1.25, 5.4], [1.42, 4.45], [1.92, 3.8]], look: [1.0, 1.35, 0.9],
+    name: 'גינה', room: 'גינה', line: 'גינה פרטית מרוצפת עם פינת אוכל בחוץ – הסלון השני של הבית' },
+  // לאורך השביל שמאחורי הממ"ד אל המרפסת המזרחית; מקצה השביל רואים את פינת המנוחה ואת דלת ההזזה של חדר הילדים.
+  // שטח המרפסת המזרחית הוא הערכה לפי המודל (2.9 × 3.3 מ')
+  { at: [7.52, 0.92], via: [[2.36, 2.6], [2.36, 1.6], [2.46, 0.92], [3.0, 0.7], [5.0, 0.7], [6.9, 0.68]], look: [9.0, 1.15, 3.2],
+    name: 'פינת מנוחה', size: 'כ־9.5 מ״ר', line: 'שביל מאחורי הממ״ד מוביל לפינת מנוחה מוצלת – עם יציאה ישירה מחדר הילדים' }
+];
+const MOVE_KEY = /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/;
+const T_SPEED = 0.85;     // מ'/שנייה – הליכה איטית ויציבה
+const T_RAMP = 1.4;       // שניות האצה / האטה
+const T_HOLD = 3.6;       // עצירה בכל חדר
+const T_PAN = 0.1;        // רדיאנים: סיבוב עדין לכל צד בזמן העצירה
+const T_AHEAD = 1.6;      // מטרים: המבט בזמן הנסיעה מכוון לנקודה שלפנים על המסלול
+const T_FINALE = 6.5;     // שניות העלייה לבית הבובות
+const T_OMEGA = 1.1;      // רדיאנים/שנייה: מהירות הסיבוב המרבית בפניות מתוכננות (פניית פרסה ≈ 4 שניות)
+const wrapPi = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+const lerpAng = (a, b, w) => a + wrapPi(b - a) * w;
+const invSmooth = (y) => 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3);   // ההפכי של smoothstep
+const yawToward = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
+
+function planArea(name) {
+  const r = ROOMS.find(q => q.name === name);
+  const m = r && r.dims.match(/([\d.]+)\s*×\s*([\d.]+)/);
+  if (m) return `${Math.round(parseFloat(m[1]) * parseFloat(m[2]) * 10) / 10} מ״ר`;
+  return r && r.dims.includes('מ״ר') ? r.dims : '';
+}
+
+const stops = TOUR.map(s => ({
+  ...s,
+  yaw: yawToward(s.at[0], s.at[1], s.look[0], s.look[2]),
+  pitch: Math.atan2(s.look[1] - EYE, Math.hypot(s.look[0] - s.at[0], s.look[2] - s.at[1])),
+  size: s.size || planArea(s.room),
+  sigma: 1                 // כיוון הסיבוב בעצירה – לעבר המשך המסלול (מחושב בתחילת הסיור)
+}));
+const segs = [];
+for (let k = 1; k < TOUR.length; k++) {
+  const A = TOUR[k - 1].at, B = TOUR[k].at;
+  // CatmullRomCurve3 עם שתי נקודות בלבד מחשב משיק הפוך בהתחלה – לכן תמיד יש לפחות נקודת אמצע
+  const via = TOUR[k].via && TOUR[k].via.length ? TOUR[k].via : [[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]];
+  const curve = new THREE.CatmullRomCurve3([A, ...via, B].map(p => new THREE.Vector3(p[0], EYE, p[1])), false, 'centripetal');
+  curve.arcLengthDivisions = 600;
+  const L = curve.getLength();
+  const vm = Math.min(T_SPEED, L / T_RAMP);             // מקטע קצר: האצה והאטה בלי שיוט
+  const cruise = Math.max(0, L - vm * T_RAMP) / vm;
+  const tE = curve.getTangentAt(1);
+  segs.push({ curve, L, vm, cruise, T: 2 * T_RAMP + cruise, endH: Math.atan2(-tE.x, -tE.z) });
+}
+// המרחק לאורך המקטע בזמן t: האצה בעקומת קוסינוס (בלי טלטול), שיוט, והאטה סימטרית
+function segDist(g, t) {
+  const R = T_RAMP, v = g.vm;
+  if (t <= 0) return 0;
+  if (t < R) return v / 2 * (t - R / Math.PI * Math.sin(Math.PI * t / R));
+  if (t < R + g.cruise) return v * R / 2 + v * (t - R);
+  const u = Math.min(t - R - g.cruise, R);
+  return v * R / 2 + v * g.cruise + v / 2 * (u + R / Math.PI * Math.sin(Math.PI * u / R));
+}
+
+// עלייה לבית הבובות: עקומת בזייה – קודם ישר למעלה מעל הגינה (מעל קו הגג), ואז קשת רחבה אל תנוחת בית הבובות.
+// המבט עובר בהדרגה מהנקודה שמולה עמדנו אל מרכז הדירה, כך שבסוף התנוחה זהה לזו של OrbitControls.
+const F0 = new THREE.Vector3(), F1 = new THREE.Vector3(), F2 = new THREE.Vector3(), F3 = new THREE.Vector3();
+const L0 = new THREE.Vector3();
+const finCurve = new THREE.CubicBezierCurve3(F0, F1, F2, F3);
+function finaleAt(tau, pos, look) {
+  const u = MU.smootherstep(tau, 0, 1);
+  dollPose(F3);                                         // מחושב כל פריים – שינוי גודל חלון לא ישאיר קפיצה בסוף
+  F1.set(F0.x, F0.y + 4.8, F0.z);
+  F2.copy(DOLL_TARGET).sub(F3).multiplyScalar(0.35).add(F3);
+  finCurve.getPoint(u, pos);
+  look.lerpVectors(L0, DOLL_TARGET, MU.smoothstep(u, 0, 0.8));
+}
+
+const tourBtn = document.getElementById('tourBtn');
+const tourCard = document.getElementById('tourCard');
+const tcName = document.getElementById('tcName'), tcSize = document.getElementById('tcSize'), tcLine = document.getElementById('tcLine');
+const tour = { on: false, phase: '', k: 0, t: 0, T: 0, yaw: 0, pitch: 0, card: -1, hint: 0, teleported: false,
+  la: 0, aEnd: 0, bStart: null, td: 0, ta: 0, a0: 0, a1: 0, pre: 0, hy: 0,
+  tau: 0, landing: false, landT: 0, landTau: 0, fy: 0, fp: 0, fading: false, prev: 'fp' };
+const tv1 = new THREE.Vector3(), tv2 = new THREE.Vector3();
+
+function computeSigmas() {
+  const N = stops.length;
+  for (let k = 1; k < N; k++) {
+    const S = stops[k];
+    let next;
+    if (k < N - 1) {
+      const g = segs[k];
+      if (g.L < 1.5) next = stops[k + 1].yaw;
+      else { g.curve.getPointAt(Math.min(1, T_AHEAD / g.L), tv1); next = yawToward(S.at[0], S.at[1], tv1.x, tv1.z); }
+    } else {                                            // העצירה האחרונה: לאן המבט ינוע בתחילת העלייה
+      F0.set(S.at[0], EYE, S.at[1]);
+      L0.set(S.look[0], S.look[1], S.look[2]);
+      finaleAt(0.35, tv1, tv2);
+      next = yawToward(tv1.x, tv1.z, tv2.x, tv2.z);
+    }
+    S.sigma = Math.sign(wrapPi(next - S.yaw)) || 1;
+  }
+}
+
+function setTourUI(on) {
+  document.body.classList.toggle('touring', on);   // התווית הגלויה מתחלפת ב-CSS (התחל / עצור)
+  tourBtn.setAttribute('aria-label', on ? 'עצור סיור' : 'התחל סיור');
+}
+function showCard(k) {
+  if (tour.card !== -1) return;
+  const S = stops[k];
+  tcName.textContent = S.name;
+  tcSize.textContent = S.size;
+  tcLine.textContent = S.line;
+  tourCard.classList.add('show');
+  tour.card = k;
+}
+function hideCard() {
+  tourCard.classList.remove('show');
+  tour.card = -1;
+}
+function setCeilingFade(on) {
+  for (const m of ceilMeshes) {
+    m.material = on ? ceilFadeMat : M.ceiling;
+    m.layers.set(on ? 1 : 0);          // שקוף: מחוץ למעבר העומק המוקדם, אחרת הוא היה מסתיר את החדרים מתחתיו
+    m.castShadow = !on;                // הצל מתעדכן פעם אחת בתחילת העלייה, לא בסופה
+  }
+  renderer.shadowMap.needsUpdate = true;
+}
+
+function startTour() {
+  if (tour.on) return;
+  if (!started) { startEl.style.display = 'none'; started = true; }
+  if (document.pointerLockElement) document.exitPointerLock();
+  for (const k in keys) keys[k] = false;
+  dragging = false; touchPrev = null; touchWalk = false;
+  Object.assign(tour, { on: true, phase: 'intro', k: 0, t: 0, card: -1, teleported: false, landing: false, prev: mode });
+  mode = 'tour';
+  orbit.enabled = false;
+  crosshair.style.display = 'none';
+  roomPill.style.display = 'none';
+  modeBtn.innerHTML = MODE_LBL.fp;
+  updateLockHint();
+  computeSigmas();
+  setTourUI(true);
+  tourHint.textContent = coarse.matches ? 'נגיעה במסך – עצירת הסיור' : 'Esc או לחיצה על המסך – עצירת הסיור';
+  tourHint.classList.add('show');
+  tour.hint = 5;
+  veil.style.opacity = '1';            // מעבר רך: הבהרה קצרה, ואז מופיעים מול דלת הכניסה
+}
+
+// ניקוי בלבד; מי שקורא לה קובע אחר כך את המצב (setMode)
+function endTour() {
+  if (!tour.on) return;
+  tour.on = false;
+  if (tour.fading) { setCeilingFade(false); tour.fading = false; }
+  ceilingGroup.visible = true;
+  if (tour.phase === 'intro') veil.style.opacity = '0';
+  tour.phase = '';
+  hideCard();
+  tourHint.classList.remove('show');
+  setTourUI(false);
+}
+
+// עצירה ביוזמת המשתמש: מסירה חלקה לגוף ראשון מהנקודה והכיוון הנוכחיים.
+// בזמן העלייה הסופית – לא עוצרים באוויר, אלא מאיצים את הנחיתה בבית הבובות.
+function stopTour(dest = 'fp') {
+  if (!tour.on) return;
+  if (tour.phase === 'finale') {
+    if (!tour.landing) { tour.landing = true; tour.landT = 0; tour.landTau = tour.tau; }
+    return;
+  }
+  if (tour.phase === 'intro' && !tour.teleported) {
+    const back = dest === 'doll' ? 'doll' : tour.prev;
+    endTour();
+    setMode(back);
+    return;
+  }
+  if (dest === 'doll') { endTour(); setMode('doll'); return; }
+  if (camera.position.z > 10.2) goTo(ROOMS.find(r => r.name === 'כניסה').tp);   // עדיין בלובי / בפתח הדלת
+  else { fp.x = camera.position.x; fp.z = camera.position.z; glide.y = camera.position.y; glide.v = 0; }
+  fp.yaw = tour.yaw;
+  fp.pitch = MU.clamp(tour.pitch, -1.35, 1.35);
+  endTour();
+  setMode('fp');
+}
+
+function finishTour() {
+  endTour();
+  setMode('doll');                     // אותה תנוחה שבה הסתיימה העלייה – אין קפיצה
+  const el = labelRenderer.domElement;
+  el.classList.add('reveal');          // תוויות החדרים נכנסות בעמעום
+  setTimeout(() => el.classList.remove('reveal'), 1000);
+}
+
+function beginSeg(k) {
+  tour.phase = 'move';
+  tour.k = k;
+  tour.t = 0;
+  const g = segs[k - 1], A = stops[k - 1], B = stops[k];
+  const bView = B.yaw - B.sigma * T_PAN;
+  tour.aEnd = tour.yaw;                // הכיוון שבו המצלמה מסתכלת עכשיו (סוף הסיבוב בעצירה)
+  tour.pre = 0;
+  tour.bStart = null;
+  if (g.L < 1.5) {                     // דילוג קצר: סיבוב ישיר ממבט למבט
+    tour.bStart = tour.aEnd + wrapPi(bView - tour.aEnd);
+  } else {
+    g.curve.getPointAt(Math.min(1, T_AHEAD / g.L), tv1);
+    // כיוון הסיבוב נקבע פעם אחת, ומשם הזווית נעקבת ברציפות – בלי היפוך באמצע פנייה גדולה
+    tour.la = tour.aEnd + wrapPi(yawToward(A.at[0], A.at[1], tv1.x, tv1.z) - tour.aEnd);
+    const turn = Math.abs(tour.la - tour.aEnd);
+    tour.td = Math.max(T_RAMP, 1.5 * turn / T_OMEGA);
+    // פניית פרסה: קודם מסתובבים במקום, ומתחילים ללכת רק כשנותרו פחות מ־65° לסיבוב
+    if (turn > 1.15) tour.pre = tour.td * invSmooth(1 - 1.15 / turn);
+    tour.ta = Math.max(1.6, 1.5 * Math.abs(wrapPi(bView - g.endH)) / T_OMEGA);
+  }
+  tour.T = g.T + tour.pre;
+  // המבט מסיים להסתובב רגע לפני שהמצלמה נעצרת – כך העצירה מתחילה רגועה, בלי "השלמת סיבוב"
+  tour.a1 = tour.T - Math.min(0.45, 0.12 * tour.T);
+  tour.a0 = Math.max(0, tour.a1 - tour.ta);
+}
+
+function beginFinale() {
+  tour.phase = 'finale';
+  tour.t = 0;
+  tour.tau = 0;
+  tour.landing = false;
+  F0.copy(camera.position);
+  // נקודת המבט ההתחלתית – ישר מול המצלמה, במרחק של נקודת המבט בגינה: המשך רציף מהעצירה
+  const S = stops[stops.length - 1];
+  const d0 = Math.hypot(S.look[0] - S.at[0], S.look[1] - EYE, S.look[2] - S.at[1]);
+  const cp = Math.cos(tour.pitch);
+  L0.set(-Math.sin(tour.yaw) * cp, Math.sin(tour.pitch), -Math.cos(tour.yaw) * cp).multiplyScalar(d0).add(F0);
+  tour.fy = tour.yaw;
+  tour.fp = tour.pitch;
+  ceilFadeMat.copy(M.ceiling);         // הערכים העדכניים של חומר התקרה, בגרסה שקופה (מקומפלת מראש)
+  ceilFadeMat.transparent = true;
+  ceilFadeMat.opacity = 1;
+  setCeilingFade(true);
+  tour.fading = true;
+}
+
+// מעקב מרוסן אחרי זווית היעד, עם תקרה למהירות הסיבוב: גם שינוי כיוון חד במסלול הופך לסיבוב רך.
+// כל זוויות היעד נשמרות רציפות (בלי גלגול ל־±π), כך שהמצלמה לעולם לא "מתהפכת" לצד השני.
+function tourLook(ty, tp, dt) {
+  const f = 1 - Math.exp(-3.2 * dt), cap = T_OMEGA * 1.2 * dt;
+  tour.yaw += MU.clamp((ty - tour.yaw) * f, -cap, cap);
+  tour.pitch += (tp - tour.pitch) * f;
+  camera.rotation.set(tour.pitch, tour.yaw, 0, 'YXZ');
+}
+function setFov(f) {
+  if (Math.abs(camera.fov - f) > 1e-4) { camera.fov = f; camera.updateProjectionMatrix(); }
+}
+
+function updateTour(dt) {
+  tour.t += dt;
+  if (tour.hint > 0 && (tour.hint -= dt) <= 0) tourHint.classList.remove('show');
+  if (tour.phase === 'intro') {
+    if (!tour.teleported) {
+      if (tour.t < 0.3) return;        // המצלמה נשארת במקומה עד שהמסך מתבהר לגמרי
+      const S = stops[0];
+      camera.position.set(S.at[0], EYE, S.at[1]);
+      tour.yaw = S.yaw;
+      tour.pitch = S.pitch;
+      labels.forEach(l => { l.visible = false; });
+      ceilingGroup.visible = true;
+      renderer.shadowMap.needsUpdate = true;
+      veil.style.opacity = '0';
+      tour.teleported = true;
+    }
+    tourLook(stops[0].yaw, stops[0].pitch, dt);
+    setFov(fpFov());
+    if (tour.t >= 1.5) beginSeg(1);
+    return;
+  }
+  if (tour.phase === 'move') {
+    const g = segs[tour.k - 1], A = stops[tour.k - 1], B = stops[tour.k];
+    const tm = tour.t - tour.pre;      // שעון התנועה (בפניית פרסה הוא מתחיל אחרי הסיבוב במקום)
+    const s = segDist(g, MU.clamp(tm, 0, g.T));
+    g.curve.getPointAt(Math.min(1, s / g.L), tv1);
+    camera.position.copy(tv1);
+    let ty, tp;
+    if (g.L < 1.5) {                   // דילוג קצר: מעבר ישיר ממבט למבט
+      const w = MU.smootherstep(tour.t, 0, tour.T);
+      ty = MU.lerp(tour.aEnd, tour.bStart, w);
+      tp = MU.lerp(A.pitch, B.pitch, w);
+    } else {                           // יציאה: מהמבט בחדר אל כיוון הנסיעה; הגעה: אל המבט של החדר הבא
+      g.curve.getPointAt(Math.min(1, (s + T_AHEAD) / g.L), tv2);
+      const dx = tv2.x - tv1.x, dz = tv2.z - tv1.z;
+      if (dx * dx + dz * dz > 0.09) tour.la += wrapPi(Math.atan2(-dx, -dz) - tour.la);
+      if (tour.bStart === null && tour.t >= tour.a0) tour.bStart = tour.la + wrapPi(B.yaw - B.sigma * T_PAN - tour.la);
+      const wd = 1 - MU.smoothstep(tour.t, 0, tour.td);
+      const wa = tour.bStart === null ? 0 : MU.smoothstep(tour.t, tour.a0, tour.a1);
+      ty = MU.lerp(MU.lerp(tour.la, tour.aEnd, wd), tour.bStart === null ? 0 : tour.bStart, wa);
+      tp = MU.lerp(MU.lerp(-0.04, A.pitch, wd), B.pitch, wa);
+    }
+    tourLook(ty, tp, dt);
+    setFov(fpFov());
+    if (tour.card === tour.k - 1 && tm >= 0.3) hideCard();
+    if (B.name && tour.t >= tour.T - 0.8) showCard(tour.k);
+    if (tour.t >= tour.T) {
+      tour.phase = 'hold';
+      tour.t = 0;
+      tour.hy = tour.yaw + wrapPi(B.yaw - tour.yaw);
+    }
+    return;
+  }
+  if (tour.phase === 'hold') {
+    const B = stops[tour.k];
+    const w = MU.smootherstep(tour.t, 0, T_HOLD);
+    tourLook(tour.hy + B.sigma * T_PAN * (2 * w - 1), B.pitch, dt);
+    setFov(fpFov());
+    if (tour.t >= T_HOLD) {
+      if (tour.k < stops.length - 1) beginSeg(tour.k + 1);
+      else beginFinale();
+    }
+    return;
+  }
+  // finale
+  let rate = 1 / T_FINALE;
+  if (tour.landing) {                  // עצירה באמצע העלייה: האצה רכה, נחיתה תוך פחות משנייה
+    tour.landT += dt;
+    rate += (Math.max(rate, (1 - tour.landTau) / 0.7) - rate) * MU.smoothstep(tour.landT, 0, 0.25);
+  }
+  tour.tau = Math.min(1, tour.tau + rate * dt);
+  finaleAt(tour.tau, tv1, tv2);
+  camera.position.copy(tv1);
+  const dx = tv2.x - tv1.x, dy = tv2.y - tv1.y, dz = tv2.z - tv1.z;
+  const wb = MU.smoothstep(tour.tau, 0, 0.12);
+  tour.yaw = lerpAng(tour.fy, Math.atan2(-dx, -dz), wb);
+  tour.pitch = MU.lerp(tour.fp, Math.atan2(dy, Math.hypot(dx, dz)), wb);
+  camera.rotation.set(tour.pitch, tour.yaw, 0, 'YXZ');
+  setFov(MU.lerp(fpFov(), 45, MU.smoothstep(tour.tau, 0.08, 0.9)));
+  const op = 1 - MU.smoothstep(tour.tau, 0.05, 0.42);     // התקרה נעלמת בהדרגה בזמן העלייה
+  ceilFadeMat.opacity = op;
+  ceilingGroup.visible = op > 0.005;
+  if (tour.card !== -1 && (tour.t > 0.6 || tour.landing)) hideCard();
+  if (tour.tau >= 1) finishTour();
+}
+
+tourBtn.addEventListener('click', () => {
+  if (tour.on) stopTour(); else startTour();
+  tourBtn.blur();
+});
+document.getElementById('startTourBtn').addEventListener('click', startTour);
+// לחיצה, גרירה או נגיעה בתמונה = המשתמש לוקח שליטה (ריחוף העכבר לבד לא עוצר, כדי שאפשר יהיה להגיע לסרגל)
+canvas.addEventListener('pointerdown', () => { if (tour.on) stopTour(); });
+
+/* =========================================================
+   לולאת רינדור
+   ========================================================= */
+/* מעבר עומק מוקדם (Depth pre-pass): ציור עומק בלבד בשיידר זעיר, ואז הצביעה הכבדה (PBR + אורות)
+   רצה רק על הפיקסל הקדמי. אובייקטים שקופים והשמיים בשכבה 1 – לא נכנסים למעבר העומק.
+   ה-polygonOffset דוחף את העומק המוקדם מעט לאחור, כך שאין "חורים" גם בהבדלי דיוק בין שיידרים. */
+const prepassMat = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+function renderFrame() {
+  const sh = renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.needsUpdate = false;       // הצל מתעדכן רק במעבר הראשי
+  scene.overrideMaterial = prepassMat;
+  camera.layers.set(0);
+  renderer.render(scene, camera);
+  scene.overrideMaterial = null;
+  camera.layers.enableAll();
+  renderer.shadowMap.needsUpdate = sh;
+  // במעבר הראשי אסור לנקות את העומק; רקע null + autoClear=false מונעים כל קריאת clear
+  const bg = scene.background;
+  scene.background = null;
+  renderer.autoClear = false;
+  renderer.render(scene, camera);
+  renderer.autoClear = true;
+  scene.background = bg;
+}
+
+const clock = new THREE.Clock();
+let bobT = 0;
+let lastRoom = '';
+let frameEMA = 16, dprTimer = 0, lastEnvBuild = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
+  if (playing) {
+    todTarget = Math.min(23, todTarget + dt * 0.25);
+    todIn.value = todTarget;
+    todLbl.textContent = todLabel(todTarget);
+    if (todTarget >= 23) { playing = false; playBtn.textContent = '▶'; }
+  }
+  // החלקה רציפה לעבר השעה שנבחרה – ללא קפיצות גם בלחיצה רחוקה על הסליידר
+  if (todTarget !== todNow) {
+    todNow += (todTarget - todNow) * (1 - Math.exp(-dt * 7));
+    if (Math.abs(todTarget - todNow) < 0.002) todNow = todTarget;
+    todDirty = true;
+  }
+  if (todDirty) { applyTOD(todNow); todDirty = false; }
+  const now = performance.now();
+  if (envDirty && now - lastEnvBuild > 160) { rebuildEnv(); envDirty = false; lastEnvBuild = now; }
+  if (mode === 'fp') {
+    const walking = started && move(dt);
+    if (walking) bobT += dt * 8;
+    const bob = walking ? Math.sin(bobT) * 0.015 : 0;
+    stepGlide(dt);
+    camera.position.set(fp.x, glide.y + bob, fp.z);
+    camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
+    const rn = roomAt(fp.x, fp.z);
+    if (rn !== lastRoom) {
+      lastRoom = rn;
+      roomPill.textContent = rn || 'דירת הגן';
+    }
+  } else if (mode === 'tour') {
+    updateTour(dt);
+  } else {
+    orbit.update();
+  }
+  renderFrame();
+  labelRenderer.render(scene, camera);
+  // רזולוציה אדפטיבית: פריים איטי לאורך זמן → מורידים pixel ratio; פריים מהיר לאורך זמן → מחזירים.
+  // פריימים של טאב ברקע (rAF מואט) לא נספרים, כדי שהחזרה לטאב לא תשאיר רזולוציה נמוכה.
+  if (rawDt < 0.1 && !document.hidden) {
+    frameEMA += (rawDt * 1000 - frameEMA) * 0.05;
+    dprTimer += rawDt;
+  }
+  if (dprTimer > 2) {
+    dprTimer = 0;
+    if (frameEMA > 21 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); }
+    else if (frameEMA < 12 && dpr < MAX_DPR) { dpr = Math.min(MAX_DPR, dpr + 0.25); renderer.setPixelRatio(dpr); }
+  }
+}
+
+/* איחוד גיאומטריה סטטית לפי חומר: אלפי קריאות ציור קטנות הופכות לעשרות בודדות.
+   החומרים נשארים משותפים, כך שהחלפת סגנון ממשיכה לעבוד על הרשתות המאוחדות. */
+function mergeIn(root, skip = new Set()) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map(), m4 = new THREE.Matrix4();
+  (function walk(o) {
+    for (const c of o.children) {
+      if (skip.has(c) || c.isLight || !c.visible) continue;
+      // רק רשתות "עלים" אטומות: שקופים נשארים נפרדים כדי שמיון העומק שלהם יישאר נכון
+      const ok = c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material) && c.renderOrder === 0 &&
+        !c.material.transparent && c.children.length === 0;
+      if (ok && m4.multiplyMatrices(inv, c.matrixWorld).determinant() > 0) {
+        const g = c.geometry.clone().applyMatrix4(m4);
+        if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+        const key = c.material.uuid + '|' + Object.keys(g.attributes).sort().join() + (c.castShadow ? '|c' : '|') + (c.receiveShadow ? 'r' : '');
+        if (!buckets.has(key)) buckets.set(key, { mat: c.material, cast: c.castShadow, recv: c.receiveShadow, geos: [], src: [] });
+        const b = buckets.get(key);
+        b.geos.push(g);
+        b.src.push(c);
+      }
+      walk(c);
+    }
+  })(root);
+  for (const b of buckets.values()) {
+    if (b.src.length < 2) { b.geos[0].dispose(); continue; }
+    const merged = mergeGeometries(b.geos, false);
+    b.geos.forEach(g => g.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, b.mat);
+    mesh.castShadow = b.cast;
+    mesh.receiveShadow = b.recv;
+    root.add(mesh);
+    for (const c of b.src) {
+      const p = c.parent;
+      p.remove(c);
+      c.geometry.dispose();
+      if (p !== root && p.isGroup && p.children.length === 0 && p.parent) p.parent.remove(p);
+    }
+  }
+}
+await BOOT.step('מכין את התצוגה…', 92);
+mergeIn(scene, new Set([sky, ceilingGroup, ...Object.values(DECOR)]));
+mergeIn(ceilingGroup);
+Object.values(DECOR).forEach(g => mergeIn(g));
+scene.traverse(o => { if (o.isMesh && (o.material.transparent || o === sky)) o.layers.set(1); });
+camera.layers.enableAll();
+
+// סוף הסיור: עותק שקוף של חומר התקרה להעלמה הדרגתית
+const ceilMeshes = [];
+ceilingGroup.traverse(o => { if (o.isMesh && o.material === M.ceiling) ceilMeshes.push(o); });
+const ceilFadeMat = M.ceiling.clone();
+ceilFadeMat.transparent = true;
+
+applyStyle('warm');
+todLbl.textContent = todLabel(todNow);
+applyTOD(todNow);
+todDirty = false;
+rebuildEnv();
+envDirty = false;
+// קומפילציה מראש של התקרה השקופה (שיידר נפרד) – כדי שהעלייה בסוף הסיור לא תתחיל בגמגום
+if (ceilMeshes.length) {
+  ceilMeshes[0].material = ceilFadeMat;
+  renderer.compile(scene, camera);
+  ceilMeshes[0].material = M.ceiling;
+}
+// הקפאת מטריצות לאובייקטים סטטיים – חוסך חישובי מטריצה בכל פריים
+scene.traverse(o => {
+  if (o === scene || o.isLight) return;
+  o.updateMatrix();
+  o.matrixAutoUpdate = false;
+});
+scene.updateMatrixWorld(true);
+setMode('fp');
+onResize();                            // החלון יכול היה לשנות גודל בזמן הטעינה
+loop();
+requestAnimationFrame(() => BOOT.ready());   // מסך הטעינה נעלם רק אחרי שהפריים הראשון צויר
+</script>
+</body>
+</html>
