@@ -151,6 +151,31 @@
     #roomCard.show,body.touch #roomCard.show{transform:none}
   }
   @media (prefers-reduced-motion:reduce){ #hud,#roomCard,#roomCard.show,#toast,#loader,#fade,#styleSeg button::after,#todIco,#tourSegs i{transition:none} #tourBtn .dot,#tourSegs i.cur{animation:none} }
+  /* ---- סטיק מבט למגע (Look Stick) — בלוק מבודד: מחלקות lookstick / ls-* בלבד ---- */
+  .lookstick{position:fixed;right:calc(24px + env(safe-area-inset-right, 0px));bottom:calc(24px + env(safe-area-inset-bottom, 0px));z-index:4;
+    width:128px;height:128px;border-radius:50%;display:none;box-sizing:border-box;color:#fffaf2;
+    background:rgba(22,18,15,.56);border:1.5px solid rgba(255,244,228,.5);
+    backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+    box-shadow:0 10px 30px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.12);
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+    transition:right .3s ease,bottom .3s ease,border-color .15s ease,box-shadow .15s ease}
+  .lookstick.ls-on{display:block}
+  .lookstick:focus{outline:none}
+  .lookstick:focus-visible{outline:3px solid #e2b97f;outline-offset:4px}
+  .ls-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+  .ls-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;
+    pointer-events:none;color:#2a1f14;background:rgba(251,246,238,.95);box-shadow:0 4px 14px rgba(0,0,0,.38),0 0 0 1px rgba(0,0,0,.12);
+    transition:transform .24s cubic-bezier(.2,.9,.3,1.15),box-shadow .15s ease}
+  .ls-knob svg{width:26px;height:26px}
+  .lookstick.is-active{border-color:#e2b97f;box-shadow:0 0 0 5px rgba(226,185,127,.3),0 10px 30px rgba(0,0,0,.34)}
+  .lookstick.is-active .ls-knob{transition:box-shadow .15s ease;box-shadow:0 0 0 4px rgba(226,185,127,.6),0 6px 18px rgba(0,0,0,.42)}
+  .ls-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  /* ממשק פתוח במסך רחב תופס את כל הצד הימני — הסטיק עובר לשמאלו, ומתרומם מעל כרטיס החדר כשהוא מוצג */
+  #hud:not(.hidden) ~ .lookstick{right:calc(342px + env(safe-area-inset-right, 0px))}
+  #hud:not(.hidden) ~ #roomCard.show ~ .lookstick:not(.is-active){bottom:calc(170px + env(safe-area-inset-bottom, 0px))}
+  /* במסך צר הממשק הפתוח תופס את תחתית המסך — הסטיק מופיע כשמקפלים אותו */
+  @media (max-width:720px){ #hud:not(.hidden) ~ .lookstick.ls-on{display:none} }
+  @media (prefers-reduced-motion:reduce){ .lookstick,.ls-knob{transition:none} }
 </style>
 </head>
 <body>
@@ -243,6 +268,16 @@
 <div id="hint" class="glass off">לחצו על התמונה כדי להסתכל עם העכבר · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> לתנועה</div>
 <div id="toast" class="glass" role="status"></div>
 <div id="joy" class="glass" aria-hidden="true"><i></i></div>
+<div id="lookStick" class="lookstick" role="application" tabindex="0" aria-label="סטיק להזזת המבט לכל צד" aria-describedby="lookStickHelp">
+  <svg class="ls-arrows" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+    <circle cx="64" cy="64" r="37" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 5"/>
+    <path d="M56 22l8-9 8 9M56 106l8 9 8-9M22 56l-9 8 9 8M106 56l9 8-9 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="ls-knob" aria-hidden="true">
+    <svg viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>
+  </div>
+  <span id="lookStickHelp" class="ls-sr">גררו את הידית ימינה או שמאלה כדי להסתובב, ולמעלה או למטה כדי להטות את המבט. עם מקלדת: מקשי החיצים כשהסטיק בפוקוס.</span>
+</div>
 
 <script>
   /* מסך שגיאה מעוצב: נשאר מעל הקנבס, עם כותרת, הסבר וכפתור רענון. שגיאה ראשונה קובעת. */
@@ -4864,10 +4899,78 @@ function initUI() {
 /* ============================ MAIN ============================ */
 const clock = new THREE.Clock();
 let elapsed = 0, hintOn = false;
+/* ---------- סטיק מבט למגע (Look Stick) — בלוק עצמאי ----------
+   מסובב את המבט דרך rotateView() הקיים (אותה מערכת זוויות של העכבר והגרירה — בלי קפיצות ובלי דריסה).
+   אצבע ייעודית לפי pointerId + Pointer Capture, כך שהוא עובד במקביל לג'ויסטיק התנועה בשני אגודלים.
+   Deadzone רדיאלי, עקומה פרוגרסיבית, קצב לפי dt עם החלקה אקספוננציאלית, ו-Pitch מוגבל ל-±75°. */
+const LKS = { el: null, knob: null, id: null, x: 0, y: 0, cx: 0, cy: 0, R: 1, vx: 0, vy: 0, on: false,
+  k: { l: 0, r: 0, u: 0, d: 0 }, e: new THREE.Euler(0, 0, 0, 'YXZ') };
+const LKS_DEAD = 0.09, LKS_CURVE = 1.7, LKS_YAW = 2.6, LKS_PITCH = 1.6, LKS_SMOOTH = 14, LKS_KEY = 0.8, LKS_LIM = 75 * Math.PI / 180;
+function lksRelease() {
+  const id = LKS.id;
+  LKS.id = null; LKS.x = LKS.y = 0;
+  LKS.k.l = LKS.k.r = LKS.k.u = LKS.k.d = 0;
+  if (id !== null && LKS.el.hasPointerCapture(id)) LKS.el.releasePointerCapture(id);
+  LKS.el.classList.remove('is-active');
+  LKS.knob.style.transform = '';
+}
+function updateLookStick(dt) {
+  const want = ST.touch && ST.ready && ST.mode === 'fp' && !tour.active;
+  if (want !== LKS.on) { LKS.on = want; LKS.el.classList.toggle('ls-on', want); if (!want) lksRelease(); }
+  if (!want || ST.busy || ST.jumping) { LKS.vx = LKS.vy = 0; return; }
+  const x = LKS.x + (LKS.k.r - LKS.k.l) * LKS_KEY, y = LKS.y + (LKS.k.d - LKS.k.u) * LKS_KEY, m = Math.hypot(x, y);
+  let tx = 0, ty = 0;
+  if (m > LKS_DEAD) { const c = Math.pow(Math.min(1, (m - LKS_DEAD) / (1 - LKS_DEAD)), LKS_CURVE) / m; tx = x * c; ty = y * c; }
+  const a = 1 - Math.exp(-LKS_SMOOTH * dt);
+  LKS.vx += (tx - LKS.vx) * a; LKS.vy += (ty - LKS.vy) * a;
+  if (tx === 0 && ty === 0 && Math.abs(LKS.vx) + Math.abs(LKS.vy) < 1e-3) { LKS.vx = LKS.vy = 0; return; }
+  let dp = -LKS.vy * LKS_PITCH * dt;
+  LKS.e.setFromQuaternion(camera.quaternion, 'YXZ');
+  if (dp > 0) dp = Math.min(dp, Math.max(0, LKS_LIM - LKS.e.x)); else dp = Math.max(dp, Math.min(0, -LKS_LIM - LKS.e.x));
+  rotateView(-LKS.vx * LKS_YAW * dt, dp);
+}
+(function initLookStick() {
+  const el = $('lookStick');
+  LKS.el = el; LKS.knob = el.querySelector('.ls-knob');
+  const move = (e) => {
+    let dx = e.clientX - LKS.cx, dy = e.clientY - LKS.cy;
+    const l = Math.hypot(dx, dy);
+    if (l > LKS.R) { dx *= LKS.R / l; dy *= LKS.R / l; }
+    LKS.x = dx / LKS.R; LKS.y = dy / LKS.R;
+    LKS.knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (LKS.id !== null || !LKS.on || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    LKS.cx = r.left + r.width / 2; LKS.cy = r.top + r.height / 2;
+    LKS.R = Math.max(20, (r.width - LKS.knob.offsetWidth) / 2);
+    LKS.id = e.pointerId;
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('is-active');
+    ST.lastInput = performance.now();
+    move(e);
+  });
+  el.addEventListener('pointermove', (e) => { if (e.pointerId === LKS.id) move(e); });
+  const end = (e) => { if (e.pointerId === LKS.id) lksRelease(); };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+  el.addEventListener('touchcancel', () => { if (LKS.id !== null) lksRelease(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  /* מקלדת (טאבלט עם מקלדת / גישת מתגים): חיצים כשהסטיק בפוקוס מזיזים את המבט — ולא מגיעים לתנועה של window */
+  const KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+  el.addEventListener('keydown', (e) => { const k = KEYS[e.code]; if (!k) return; e.preventDefault(); e.stopPropagation(); LKS.k[k] = 1; });
+  el.addEventListener('keyup', (e) => { const k = KEYS[e.code]; if (k) LKS.k[k] = 0; });
+  el.addEventListener('blur', () => { LKS.k.l = LKS.k.r = LKS.k.u = LKS.k.d = 0; });
+  window.addEventListener('blur', lksRelease);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lksRelease(); });
+})();
 function step(dt) {
   elapsed += dt;
   updateTime(dt);
   updateTween(dt);
+  updateLookStick(dt);
   if (tour.active) updateTour(dt);
   else if (ST.mode === 'fp' && !ST.busy && !ST.jumping) updateFP(dt);
   if (ST.mode === 'doll' && !tour.active) { orbit.update(); if (ORB.soft) softOrbit(dt); else clampOrbit(); }
