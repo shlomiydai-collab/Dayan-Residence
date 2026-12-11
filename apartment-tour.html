@@ -566,9 +566,70 @@ function* pixelMapsIt(w, h, fn, rows = 16) {
   xC.putImageData(iC, 0, 0); xR.putImageData(iR, 0, 0); xB.putImageData(iB, 0, 0);
   return { c: cC, r: cR, b: cB, xC, xR, xB };
 }
-function runSync(it) { let r = it.next(); while (!r.done) r = it.next(); return r.value; }
+function runSync(it) { let r = it.next(); while (!r.done) r = it.next(r.value === WAIT); return r.value; }
 function pixelMaps(w, h, fn) { return runSync(pixelMapsIt(w, h, fn)); }
 function setOf(maps) { return { map: texFrom(maps.c, true), rough: texFrom(maps.r, false), bump: texFrom(maps.b, false) }; }
+
+/* =====================================================================
+   ספריית חומרים שנאפתה ב-Blender (scripts/build_material_textures.py → assets/textures)
+   בדים מחוטים אמיתיים (גיאומטריית סיבים, כיווץ אריגה, לולאות בוקלה, תפרי סריגה) ועץ/אבן/עור/מתכת מצמתים פרוצדורליים,
+   מרונדרים ב-Cycles מלמעלה: albedo (sRGB, AO מוכפל) · height → bumpMap · rough → roughnessMap. כל אריח רציף; m = גודל האריח במטרים.
+   נטענים מראש לפני בניית החומרים. ב-file:// (WebGL חוסם תמונות מקומיות) או בכשל טעינה — מחולל הקנבס הקודם נשאר במקומו.
+   ===================================================================== */
+const TEX_DIR = 'assets/textures/';
+const BAKED = {
+  upholstery_warm: { m: 0.06 }, upholstery_scandi: { m: 0.064, h: 'linen', r: 'linen' }, upholstery_luxury: { m: 0.25, h: 'velvet', r: 'velvet' },
+  linen: { m: 0.064 }, boucle: { m: 0.06 }, knit: { m: 0.18 }, velvet: { m: 0.25 }, leather: { m: 0.15 },
+  oak_warm: { m: 0.6 }, oak_natural: { m: 0.6 }, walnut: { m: 0.6 },
+  travertine: { m: 1.2 }, limestone: { m: 1.2 }, rosso_levanto: { m: 1.2 }, brushed: { m: 0.3, a: null },
+};
+const BK_OFF = location.protocol === 'file:';
+const BK_IMG = new Map(), BK_TEX = new Map();
+const WAIT = Symbol('wait');
+function bkFiles(name) { const b = BAKED[name]; return [b.a === null ? null : name + '_albedo', (b.h || name) + '_height', (b.r || name) + '_rough']; }
+function bkImage(stem) {
+  let e = BK_IMG.get(stem);
+  if (!e) {
+    const img = new Image();
+    e = { img, ok: false, done: false };
+    img.decoding = 'async';
+    img.src = TEX_DIR + stem + '.webp';
+    e.p = img.decode().then(() => { e.ok = img.naturalWidth > 0; }, () => {}).then(() => { e.done = true; });
+    BK_IMG.set(stem, e);
+  }
+  return e;
+}
+function bkStart(name) { if (!BK_OFF) for (const f of bkFiles(name)) if (f) bkImage(f); }
+const bkReady = (name) => bkFiles(name).every((f) => !f || (BK_IMG.has(f) && BK_IMG.get(f).done));
+const bkOk = (name) => !BK_OFF && bkFiles(name).every((f) => !f || (BK_IMG.has(f) && BK_IMG.get(f).ok));
+function bkPreload(names, report) {
+  if (BK_OFF) return Promise.resolve();
+  const files = [...new Set(names.flatMap((n) => bkFiles(n).filter(Boolean)))];
+  let done = 0;
+  return Promise.all(files.map((f) => bkImage(f).p.then(() => report && report(++done / files.length))));
+}
+function bkTex(stem, srgb) {
+  let t = BK_TEX.get(stem);
+  if (!t) { t = texFrom(BK_IMG.get(stem).img, srgb); BK_TEX.set(stem, t); }
+  return t;
+}
+/* {map, rough, bump, m} של חומר אפוי, או null — ואז הקורא בונה את גרסת הקנבס */
+function baked(name) {
+  if (!bkOk(name)) return null;
+  const [a, h, r] = bkFiles(name);
+  return { map: a ? bkTex(a, true) : null, rough: bkTex(r, false), bump: bkTex(h, false), m: BAKED[name].m };
+}
+/* חומר אפוי או גיבוי קנבס עם אותה צורה ({map, rough, bump, m}) — הקנבס נוצר רק כשבאמת צריך אותו */
+const bakedOr = (name, fb, fbRep) => baked(name) || { ...setOf(fb()), m: fbRep };
+/* מחולל לחריץ סגנון: מחכה לתמונות (WAIT מחזיר שליטה למשאבה); runSync לא יכול לחכות ולכן עובר מיד לקנבס */
+function* genBakedIt(name, fb) {
+  bkStart(name);
+  while (!BK_OFF && !bkReady(name)) if (yield WAIT) break;
+  const t = baked(name);
+  if (t) return { tex: { map: t.map, rough: t.rough, bump: t.bump }, rep: [t.m, t.m] };
+  const maps = yield* fb.gen();
+  return { ...maps, rep: fb.rep };
+}
 
 /* עץ בגיד אנכי רציף (פורניר אלון / טיק) — 1.0 × 1.0 מ' */
 function* genVeneerIt(loHex, hiHex, seed, coarse) {
@@ -877,10 +938,9 @@ function buildMaterials() {
   M.sageLacquer = S({ color: '#a3ad97', roughness: 0.58, envMapIntensity: 0.6 });
   M.quartz = P({ ...slotTex('stone'), bumpScale: 0.35, roughness: 1, clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 0.9 });
   M.sill = M.quartz;
-  const br = setOf(genBrushed());
-  M.brass = S({ color: '#c2a06a', metalness: 1, roughness: 1, roughnessMap: rep(br.rough, 0.3), envMapIntensity: 1.25 });
-  M.brass.roughnessMap.repeat.set(3, 3);
-  M.steel = S({ color: '#c9c7c2', metalness: 1, roughness: 1, roughnessMap: rep(br.rough, 0.4), envMapIntensity: 1.1 });
+  const br = bakedOr('brushed', genBrushed, 0.3);
+  M.brass = S({ color: '#c2a06a', metalness: 1, roughness: 1, roughnessMap: rep(br.rough, br.m), envMapIntensity: 1.25 });
+  M.steel = S({ color: '#c9c7c2', metalness: 1, roughness: 1, roughnessMap: rep(br.rough, br.m * 1.3), envMapIntensity: 1.1 });
   M.alu = S({ color: '#3a3632', metalness: 0.35, roughness: 0.45, envMapIntensity: 0.8 });
   M.blackMatte = S({ color: '#1f1d1b', roughness: 0.6, envMapIntensity: 0.6 });
   M.whiteMatte = S({ color: '#efeae2', roughness: 0.6, envMapIntensity: 0.5 });
@@ -896,24 +956,27 @@ function buildMaterials() {
   M.fluted = P({ color: '#8a7056', metalness: 0, roughness: 0.25, transparent: true, opacity: 0.55, bumpMap: fluT, bumpScale: 3, envMapIntensity: 1.1 });
   M.smoked = P({ color: '#4a4038', metalness: 0, roughness: 0.06, transparent: true, opacity: 0.62, envMapIntensity: 1.2 });
 
-  const lin = setOf(genWeave('#eee8dc', 3, 0.1, 1));
-  M.sheer = P({ map: rep(lin.map, 0.06), color: '#ffffff', roughness: 0.9, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.4 });
+  /* בדים ועור: ספריית Blender (פשתן, בוקלה, עור) — map + bump בגודל האריח האמיתי; חספוס בד אחיד כמעט, ולכן ערך קבוע (פחות דגימות ב-GPU) */
+  const LN = bakedOr('linen', () => genWeave('#f0ebe3', 3, 0.1, 4), 0.08);
+  const ln = (k, o) => ({ map: rep(LN.map, LN.m * k), bumpMap: rep(LN.bump, LN.m * k), ...o });
+  const fabric = (o) => ({ roughness: 0.9, sheen: 0.55, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35, ...o });
+  M.sheer = P({ map: rep(LN.map, LN.m * 0.7), color: '#ffffff', roughness: 0.9, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.4 });
   emis(M.sheer, '#ffe9cc', 1, 'sheer');
-  const bo = setOf(genWeave('#efe9df', 4, 0.14, 2));
-  M.blackout = P({ map: rep(bo.map, 0.1), bumpMap: rep(bo.bump, 0.1), bumpScale: 0.6, roughness: 0.95, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color('#f3e7d6'), side: THREE.DoubleSide, envMapIntensity: 0.4 });
-  const sof = setOf(genWeave('#d5c8b4', 4, 0.16, 3));
+  M.blackout = P(ln(1.3, { bumpScale: 0.6, roughness: 0.92, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color('#f3e7d6'), side: THREE.DoubleSide, envMapIntensity: 0.4 }));
   M.sofa = P({ ...slotTex('upholstery'), bumpScale: 0.8, roughness: 1, sheen: 0.7, sheenRoughness: 0.75, sheenColor: new THREE.Color('#fff4e6'), envMapIntensity: 0.4 });
-  const bou = setOf(genBoucle('#e9e2d5'));
-  M.boucle = P({ map: rep(bou.map, 0.12), bumpMap: rep(bou.bump, 0.12), bumpScale: 2.2, roughness: 1, sheen: 0.8, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35 });
-  const linW = setOf(genWeave('#f0ebe3', 3, 0.1, 4));
-  M.linenWhite = P({ map: rep(linW.map, 0.08), bumpMap: rep(linW.bump, 0.08), bumpScale: 0.6, roughness: 0.95, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35 });
-  M.linenOat = P({ map: rep(bo.map, 0.08), bumpMap: rep(bo.bump, 0.08), bumpScale: 0.6, roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#fff2e0'), envMapIntensity: 0.35 });
-  M.linenSage = P({ map: rep(linW.map, 0.08), color: '#b9c2ab', roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35 });
-  M.linenTerra = P({ map: rep(linW.map, 0.08), color: '#d79c78', roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffe6d6'), envMapIntensity: 0.35 });
-  M.rust = P({ map: rep(linW.map, 0.08), color: '#c0764c', roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffe0cc'), envMapIntensity: 0.35 });
-  M.leather = S({ color: '#8b5b37', roughness: 0.5, bumpMap: rep(NOISE_TEX(), 0.2), bumpScale: 0.4, envMapIntensity: 0.7 });
-  M.cushionOut = P({ map: rep(sof.map, 0.12), color: '#ebe4d6', roughness: 1, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') });
-  M.rope = S({ map: rep(bo.map, 0.05), color: '#cbb89a', roughness: 1, bumpMap: rep(bo.bump, 0.05), bumpScale: 1.5 });
+  const BO = bakedOr('boucle', () => genBoucle('#e9e2d5'), 0.12 / 1.8);
+  M.boucle = P({ map: rep(BO.map, BO.m * 1.8), bumpMap: rep(BO.bump, BO.m * 1.8), bumpScale: 2.2, roughness: 0.95, sheen: 0.8, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35 });
+  M.linenWhite = P(ln(1, fabric({ bumpScale: 0.6, sheen: 0.6 })));
+  M.linenOat = P(ln(1, fabric({ bumpScale: 0.6, sheen: 0.5, sheenColor: new THREE.Color('#fff2e0') })));
+  M.linenSage = P(ln(1, fabric({ color: '#b9c2ab', bumpScale: 0.6, sheen: 0.5 })));
+  M.linenTerra = P(ln(1, fabric({ color: '#d79c78', bumpScale: 0.6, sheen: 0.5, sheenColor: new THREE.Color('#ffe6d6') })));
+  M.rust = P(ln(1, fabric({ color: '#c0764c', bumpScale: 0.6, sheen: 0.5, sheenColor: new THREE.Color('#ffe0cc') })));
+  const LE = baked('leather');
+  M.leather = LE
+    ? S({ map: rep(LE.map, LE.m), roughnessMap: rep(LE.rough, LE.m), bumpMap: rep(LE.bump, LE.m), color: '#8b5b37', roughness: 1, bumpScale: 0.5, envMapIntensity: 0.7 })
+    : S({ color: '#8b5b37', roughness: 0.5, bumpMap: rep(NOISE_TEX(), 0.2), bumpScale: 0.4, envMapIntensity: 0.7 });
+  M.cushionOut = P(ln(1.4, { color: '#ebe4d6', bumpScale: 0.6, roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') }));
+  M.rope = S(ln(0.5, { color: '#cbb89a', roughness: 1, bumpScale: 1.5 }));
 
   M.rugLiving = S({ ...slotTex('rugLiving'), bumpScale: 1.5, roughness: 1, envMapIntensity: 0.3 });
   M.rugMaster = S({ ...slotTex('rugMaster'), bumpScale: 1.5, roughness: 1, envMapIntensity: 0.3 });
@@ -974,7 +1037,7 @@ function buildMaterials() {
   M.ledNight = emis(S({ color: '#e9dfd0', roughness: 0.5 }), '#ffb26b', 3, 'night');
   M.opal = emis(S({ color: '#f5efe6', roughness: 0.4 }), '#ffd7a3', 4, 'interior');
   M.bulb = emis(S({ color: '#fff6e8', roughness: 0.2 }), '#ffcf8f', 9, 'interior');
-  M.shade = emis(P({ map: rep(linW.map, 0.08), color: '#f1e8da', roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color('#ffffff') }), '#ffc98a', 1.4, 'interior');
+  M.shade = emis(P({ map: rep(LN.map, LN.m), color: '#f1e8da', roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color('#ffffff') }), '#ffc98a', 1.4, 'interior');
   M.festoon = emis(S({ color: '#fff3e0', roughness: 0.2 }), '#ffb35c', 7, 'night');
   M.candle = emis(S({ color: '#ffe8c8', roughness: 0.4 }), '#ff9d3d', 6, 'night');
   M.mirrorGlow = emis(S({ color: '#e8e2d8', roughness: 0.5 }), '#ffe1b8', 3, 'interior');
@@ -1369,6 +1432,7 @@ const TS = {
   weave: (k, base, th, slub, seed, r) => ({ key: 'weave:' + k, gen: () => genWeaveIt(base, th, slub, seed, 256), rep: [r, r] }),
   velvet: (k, base, seed, r) => ({ key: 'velvet:' + k, gen: () => genVelvetIt(base, seed), rep: [r, r] }),
   rug: (k, o) => ({ key: 'rug:' + k, gen: () => genRugIt(o), rep: null, noR: true }),
+  baked: (name, fb) => ({ key: 'baked:' + name, bk: name, gen: () => genBakedIt(name, fb), rep: fb.rep }),
   art: (style, slot) => ({ key: 'art:' + style + ':' + slot, gen: () => genArtIt(style, slot, ART_SIZE[slot][0], ART_SIZE[slot][1], ART_SIZE[slot][2] + style.length * 7), rep: null, clamp: true, art: true }),
 };
 const artSlots = (s) => ({ artDining: TS.art(s, 'artDining'), artMaster: TS.art(s, 'artMaster'), artGallery1: TS.art(s, 'artGallery1'), artGallery2: TS.art(s, 'artGallery2') });
@@ -1382,9 +1446,9 @@ const STYLE_REGISTRY = {
       floorMain: TS.tiles('warm-porc', { px: 1024, n: 2, base: '#d8cfc2', grout: '#c4b9aa', vein: '#bfb3a2', veins: 3, veinA: 0.7, seed: 3, rough: 0.5, tint: 0.035 }, 2.4),
       floorWood: TS.planks('oak', { lo: '#b48c5f', hi: '#d6b68c', seed: 101, n: 5, knots: 1.3, cath: 0.45, rough: 0.5 }, 0.95, 2.4),
       bathFloor: TS.tiles('travertine', { px: 1024, n: 2, base: '#ccbea8', grout: '#b8ab96', seed: 9, bands: 0.14, pits: 1, rough: 0.6, groutW: 2 }, 1.2),
-      stone: TS.marble('warm-travertine', { base: '#e4d9c6', vein: '#c3ad8b', seed: 17, cx: 1, cy: 3, amp: 5, sharp: 7, veinA: 0.34, strokes: 6, strokeA: 0.5, rough: 0.46 }, 1.2),
-      joinery: TS.veneer('oak', '#a98557', '#cfa97c', 31, false),
-      upholstery: TS.weave('sand-boucle-linen', '#dacdb8', 4, 0.18, 3, 0.12),
+      stone: TS.baked('travertine', TS.marble('warm-travertine', { base: '#e4d9c6', vein: '#c3ad8b', seed: 17, cx: 1, cy: 3, amp: 5, sharp: 7, veinA: 0.34, strokes: 6, strokeA: 0.5, rough: 0.46 }, 1.2)),
+      joinery: TS.baked('oak_warm', TS.veneer('oak', '#a98557', '#cfa97c', 31, false)),
+      upholstery: TS.baked('upholstery_warm', TS.weave('sand-boucle-linen', '#dacdb8', 4, 0.18, 3, 0.12)),
       rugLiving: TS.rug('warm-living', { field: '#cdbda3', border: '#5b524a', accent: '#a58d70', pattern: 'border', seed: 1 }),
       rugMaster: TS.rug('warm-master', { field: '#ddd2bf', border: '#b59f83', accent: '#c98f6b', pattern: 'border', seed: 2 }),
       ...artSlots('warm'),
@@ -1416,9 +1480,9 @@ const STYLE_REGISTRY = {
       floorMain: TS.tiles('microcement', { px: 1024, n: 1, base: '#d7cfc3', grout: '#d1c9bc', seed: 202, tint: 0, speck: 0.05, bands: 0.07, rough: 0.6, groutW: -3 }, 2.4),   /* groutW<-2: משטח רציף בלי פוגות ובלי שקע שוליים */
       floorWood: TS.planks('natural-oak', { lo: '#c09f78', hi: '#dcc29c', seed: 212, n: 5, knots: 0.9, cath: 0.4, rough: 0.55 }, 0.95, 2.4),
       bathFloor: TS.tiles('limestone', { px: 1024, n: 2, base: '#e4dfd6', grout: '#cfc9bf', seed: 19, speck: 0.07, rough: 0.62, groutW: 2, tint: 0.02, bands: 0.05 }, 1.2),
-      stone: TS.marble('limestone', { base: '#e6dfd2', vein: '#c9bda7', seed: 23, cx: 1, cy: 2, amp: 5, sharp: 6, veinA: 0.28, strokes: 3, rough: 0.5 }, 1.2),
-      joinery: TS.veneer('natural-oak', '#c6a780', '#dfc6a0', 37, false),
-      upholstery: TS.weave('cloud-linen', '#e8e2d7', 3, 0.14, 5, 0.1),
+      stone: TS.baked('limestone', TS.marble('limestone', { base: '#e6dfd2', vein: '#c9bda7', seed: 23, cx: 1, cy: 2, amp: 5, sharp: 6, veinA: 0.28, strokes: 3, rough: 0.5 }, 1.2)),
+      joinery: TS.baked('oak_natural', TS.veneer('natural-oak', '#c6a780', '#dfc6a0', 37, false)),
+      upholstery: TS.baked('upholstery_scandi', TS.weave('cloud-linen', '#e8e2d7', 3, 0.14, 5, 0.1)),
       rugLiving: TS.rug('sculpt-living', { field: '#e3dbcc', border: '#cbbca4', accent: '#b9987a', pattern: 'border', seed: 3 }),
       rugMaster: TS.rug('sculpt-master', { field: '#e9e2d6', border: '#c7b59b', accent: '#b88a6c', pattern: 'border', seed: 4 }),
       ...artSlots('scandi'),
@@ -1450,9 +1514,9 @@ const STYLE_REGISTRY = {
       floorMain: TS.chevron('walnut', { lo: '#4a2f1f', hi: '#7b5236', seed: 7 }, 1.6),
       floorWood: TS.planks('walnut', { lo: '#4c3020', hi: '#7a5135', seed: 303, n: 5, knots: 0.9, cath: 0.6, rough: 0.42 }, 0.95, 2.4),
       bathFloor: TS.tiles('nero-marquina', { px: 1024, n: 2, base: '#24211f', grout: '#171615', vein: '#e9e4dc', veins: 5, veinA: 0.85, seed: 29, rough: 0.16, tint: 0.04, speck: 0.05, groutW: 2 }, 1.2),
-      stone: TS.marble('rosso-levanto', { base: '#6a2a2b', vein: '#e6d8cb', gold: '#3a1719', goldA: 0.6, seed: 41, cx: 2, cy: 1, amp: 10, sharp: 9, veinA: 0.72, strokes: 7, strokeA: 0.8, rough: 0.1 }, 1.2),
-      joinery: TS.veneer('walnut', '#4a2e1e', '#7d5538', 43, true),
-      upholstery: TS.velvet('oxblood', '#5f1f25', 4, 0.25),
+      stone: TS.baked('rosso_levanto', TS.marble('rosso-levanto', { base: '#6a2a2b', vein: '#e6d8cb', gold: '#3a1719', goldA: 0.6, seed: 41, cx: 2, cy: 1, amp: 10, sharp: 9, veinA: 0.72, strokes: 7, strokeA: 0.8, rough: 0.1 }, 1.2)),
+      joinery: TS.baked('walnut', TS.veneer('walnut', '#4a2e1e', '#7d5538', 43, true)),
+      upholstery: TS.baked('upholstery_luxury', TS.velvet('oxblood', '#5f1f25', 4, 0.25)),
       rugLiving: TS.rug('deco-fan', { field: '#e3d6c0', border: '#2a2423', accent: '#b8914f', pattern: 'fan', seed: 5 }),
       rugMaster: TS.rug('deco-master', { field: '#d9c7aa', border: '#5f1f25', accent: '#c9a063', pattern: 'fan', seed: 6 }),
       ...artSlots('luxury'),
@@ -1512,7 +1576,8 @@ function baseTex(spec) {
   let bt = BASE_TEX.get(spec.key);
   if (!bt) {
     const mp = CANVAS_CACHE.get(spec.key);
-    bt = { map: texFrom(mp.c, true), rough: mp.r ? texFrom(mp.r, false) : null, bump: mp.b ? texFrom(mp.b, false) : null };
+    bt = mp.tex ? { ...mp.tex } : { map: texFrom(mp.c, true), rough: mp.r ? texFrom(mp.r, false) : null, bump: mp.b ? texFrom(mp.b, false) : null };
+    bt.rep = mp.rep;
     if (spec.clamp) for (const t of [bt.map, bt.rough, bt.bump]) if (t) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     BASE_TEX.set(spec.key, bt);
   }
@@ -1522,7 +1587,7 @@ function styleTextures(id) {
   if (STYLE_TEX[id]) return STYLE_TEX[id];
   const out = {}, reg = STYLE_REGISTRY[id];
   for (const slot in reg.tex) {
-    const spec = reg.tex[slot], bt = baseTex(spec), [mx, my] = spec.rep || [1, 1];
+    const spec = reg.tex[slot], bt = baseTex(spec), [mx, my] = bt.rep || spec.rep || [1, 1];
     const r = bt.rough ? rep(bt.rough, mx, my) : null;
     out[slot] = { map: rep(bt.map, mx, my), roughnessMap: r, bumpMap: bt.bump ? rep(bt.bump, mx, my) : null, metalnessMap: spec.art ? r : null };
   }
@@ -1550,6 +1615,7 @@ function artSlotMat(slot) {
 function queueStyle(id, front) {
   for (const spec of Object.values(STYLE_REGISTRY[id].tex)) {
     if (CANVAS_CACHE.has(spec.key) || STYLE_JOBS.some((j) => j.spec.key === spec.key)) continue;
+    if (spec.bk) bkStart(spec.bk);   // ההורדה מתחילה מיד; המשאבה רק אוספת כשהתמונות מוכנות
     STYLE_JOBS.push({ spec, style: id, it: null });
   }
   if (front) STYLE_JOBS.sort((a, b) => (b.style === id) - (a.style === id));
@@ -1557,11 +1623,14 @@ function queueStyle(id, front) {
 function pumpStyleJobs(ms) {
   if (!STYLE_JOBS.length || ms <= 0) return;
   const t0 = performance.now();
-  while (STYLE_JOBS.length && performance.now() - t0 < ms) {
+  let waits = 0;   // עבודה שמחכה להורדה עוברת לסוף התור; כשכולן מחכות — יוצאים עד הפריים הבא
+  while (STYLE_JOBS.length && waits < STYLE_JOBS.length && performance.now() - t0 < ms) {
     const j = STYLE_JOBS[0];
     if (CANVAS_CACHE.has(j.spec.key)) { STYLE_JOBS.shift(); continue; }
     if (!j.it) j.it = runSpec(j.spec);
-    if (j.it.next().done) STYLE_JOBS.shift();
+    const r = j.it.next();
+    if (r.done) { STYLE_JOBS.shift(); waits = 0; }
+    else if (r.value === WAIT) { STYLE_JOBS.push(STYLE_JOBS.shift()); waits++; }
   }
 }
 
@@ -1679,17 +1748,17 @@ function updateStyleUI() {
 /* ============================ חומרי ההלבשה ============================ */
 function addStagingMaterials(M, S, P) {
   BUILD_MAT = M;
-  const knit = setOf(runSync(genKnitIt('#f4f0ea', 3)));
-  M.knit = P({ map: rep(knit.map, 0.18), roughnessMap: rep(knit.rough, 0.18), bumpMap: rep(knit.bump, 0.18), bumpScale: 3, roughness: 1, sheen: 0.6, sheenRoughness: 0.85, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3 });
-  const vel = setOf(runSync(genVelvetIt('#e6e0d8', 9)));
-  M.velvet = P({ map: rep(vel.map, 0.3), roughnessMap: rep(vel.rough, 0.3), bumpMap: rep(vel.bump, 0.3), bumpScale: 0.5, roughness: 1, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35 });
-  const ter = setOf(genBoucle('#f7f3ec'));
-  M.towel = P({ map: rep(ter.map, 0.1), bumpMap: rep(ter.bump, 0.1), bumpScale: 2.8, roughness: 1, sheen: 0.7, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3 });
-  const jute = setOf(runSync(genWeaveIt('#f1e9dc', 6, 0.3, 11, 256)));
-  const wov = (o) => P({ map: rep(jute.map, 0.12), roughnessMap: rep(jute.rough, 0.12), bumpMap: rep(jute.bump, 0.12), bumpScale: 2.4, roughness: 1, sheen: 0.3, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3, ...o });
+  const knit = bakedOr('knit', () => runSync(genKnitIt('#f4f0ea', 3)), 0.18);
+  M.knit = P({ map: rep(knit.map, knit.m), roughnessMap: rep(knit.rough, knit.m), bumpMap: rep(knit.bump, knit.m), bumpScale: 3, roughness: 1, sheen: 0.6, sheenRoughness: 0.85, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3 });
+  const vel = bakedOr('velvet', () => runSync(genVelvetIt('#e6e0d8', 9)), 0.3);
+  M.velvet = P({ map: rep(vel.map, vel.m), roughnessMap: rep(vel.rough, vel.m), bumpMap: rep(vel.bump, vel.m), bumpScale: 0.5, roughness: 1, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.35 });
+  const ter = bakedOr('boucle', () => genBoucle('#f7f3ec'), 0.1 / 1.2);
+  M.towel = P({ map: rep(ter.map, ter.m * 1.2), bumpMap: rep(ter.bump, ter.m * 1.2), bumpScale: 2.8, roughness: 1, sheen: 0.7, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3 });
+  const jute = bakedOr('linen', () => runSync(genWeaveIt('#f1e9dc', 6, 0.3, 11, 256)), 0.06);
+  const wov = (o) => P({ map: rep(jute.map, jute.m * 2), roughnessMap: rep(jute.rough, jute.m * 2), bumpMap: rep(jute.bump, jute.m * 2), bumpScale: 2.4, roughness: 1, sheen: 0.3, sheenRoughness: 0.9, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3, ...o });
   M.placemat = wov({}); M.bathMat = wov({});
-  const lin = setOf(runSync(genWeaveIt('#f6f2ec', 3, 0.12, 12, 256)));
-  const linen = () => P({ map: rep(lin.map, 0.08), bumpMap: rep(lin.bump, 0.08), bumpScale: 0.6, roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3 });
+  const lin = bakedOr('linen', () => runSync(genWeaveIt('#f6f2ec', 3, 0.12, 12, 256)), 0.08);
+  const linen = () => P({ map: rep(lin.map, lin.m), bumpMap: rep(lin.bump, lin.m), bumpScale: 0.6, roughness: 0.95, sheen: 0.5, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 0.3 });
   M.runner = linen(); M.napkin = linen();
   M.plate = P({ color: '#f2ece2', roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08, envMapIntensity: 0.8 });
   M.plate2 = P({ color: '#bba78d', roughness: 0.4, clearcoat: 0.45, clearcoatRoughness: 0.18, envMapIntensity: 0.7 });
@@ -5248,10 +5317,16 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFShadowMap;   // PCF מכבד shadow.radius — רדיוס מכויל לגודל הטקסל (fitShadow)
   renderer.shadowMap.autoUpdate = false;
 
-  progress(0.05, 'מכין טקסטורות וחומרים…'); await nextFrame();
+  /* חומרי Blender (סגנון ברירת המחדל + חומרים קבועים) ורהיטי ה-GLB נטענים במקביל; שאר הסגנונות ברקע אחרי שהסיור מוכן */
+  let tp = 0, gp = 0;
+  const loadMsg2 = () => progress(0.05 + 0.23 * (0.35 * tp + 0.65 * gp), 'טוען חומרים ורהיטים שנבנו ב-Blender… ' + Math.round((0.35 * tp + 0.65 * gp) * 100) + '%');
+  progress(0.05, 'טוען חומרים ורהיטים שנבנו ב-Blender…'); await nextFrame();
+  const glbP = loadGLB((t) => { gp = t; loadMsg2(); });
+  const bootTex = ['linen', 'boucle', 'knit', 'velvet', 'leather', 'brushed',
+    ...Object.values(STYLE_REGISTRY[DEFAULT_STYLE].tex).filter((sp) => sp.bk).map((sp) => sp.bk)];
+  await bkPreload(bootTex, (t) => { tp = t; loadMsg2(); });
   MAT = buildMaterials();
-  progress(0.10, 'טוען רהיטים שנבנו ב-Blender…'); await nextFrame();
-  await loadGLB((t) => progress(0.10 + 0.18 * t, 'טוען רהיטים שנבנו ב-Blender… ' + Math.round(t * 100) + '%'));
+  await glbP;
   progress(0.30, 'בונה קירות, פתחים ותקרות…'); await nextFrame();
   buildArchitecture();
   const entry = doorBy('entry');

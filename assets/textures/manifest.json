@@ -1,0 +1,393 @@
+{
+ "generator": "scripts/build_material_textures.py (Blender 5.3.1, Cycles)",
+ "convention": "UV in metres / tile_m; height in R (bumpMap), roughness in G (roughnessMap); albedo sRGB",
+ "total_bytes": 2060582,
+ "materials": {
+  "boucle": {
+   "tile_m": 0.06,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 512,
+   "files": {
+    "albedo": "boucle_albedo.webp",
+    "height": "boucle_height.webp",
+    "rough": "boucle_rough.webp"
+   },
+   "bytes": {
+    "albedo": 99076,
+    "height": 128644,
+    "rough": 20174
+   },
+   "kind": "fabric",
+   "notes": "ground weave + ~12.5k curled two-ply effect loops (wrapped copies at the tile edge) + mohair fuzz; Cycles geometry render",
+   "mean_srgb": "#e6dfd2",
+   "seam_albedo": [
+    1.05,
+    1.06
+   ],
+   "seam_height": [
+    1.1,
+    0.97
+   ]
+  },
+  "brushed": {
+   "tile_m": 0.3,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 256,
+   "files": {
+    "height": "brushed_height.webp",
+    "rough": "brushed_rough.webp"
+   },
+   "bytes": {
+    "height": 20718,
+    "rough": 3178
+   },
+   "kind": "metal",
+   "notes": "brushed metal: anisotropic streaks + sparse scratches (roughness and height only)",
+   "seam_height": [
+    1.02,
+    0.79
+   ]
+  },
+  "knit": {
+   "tile_m": 0.18,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 512,
+   "files": {
+    "albedo": "knit_albedo.webp",
+    "height": "knit_height.webp",
+    "rough": "knit_rough.webp"
+   },
+   "bytes": {
+    "albedo": 36514,
+    "height": 52288,
+    "rough": 10920
+   },
+   "kind": "fabric",
+   "notes": "8x10 chunky stockinette, 8.6 mm three-ply wool, real ply helices + fuzz; Cycles geometry render",
+   "mean_srgb": "#efeae1",
+   "seam_albedo": [
+    1.5,
+    1.29
+   ],
+   "seam_height": [
+    1.44,
+    1.31
+   ]
+  },
+  "leather": {
+   "tile_m": 0.15,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 256,
+   "files": {
+    "albedo": "leather_albedo.webp",
+    "height": "leather_height.webp",
+    "rough": "leather_rough.webp"
+   },
+   "bytes": {
+    "albedo": 53652,
+    "height": 39314,
+    "rough": 24634
+   },
+   "kind": "leather",
+   "notes": "pebble grain: warped Voronoi cells and creases at two scales",
+   "mean_srgb": "#f2efea",
+   "seam_albedo": [
+    1.15,
+    1.07
+   ],
+   "seam_height": [
+    1.13,
+    1.06
+   ]
+  },
+  "limestone": {
+   "tile_m": 1.2,
+   "res": 1024,
+   "rough_res": 512,
+   "height_res": 512,
+   "files": {
+    "albedo": "limestone_albedo.webp",
+    "height": "limestone_height.webp",
+    "rough": "limestone_rough.webp"
+   },
+   "bytes": {
+    "albedo": 31664,
+    "height": 101516,
+    "rough": 652
+   },
+   "kind": "stone",
+   "notes": "honed limestone",
+   "mean_srgb": "#e0d8ca",
+   "seam_albedo": [
+    1.32,
+    1.04
+   ],
+   "seam_height": [
+    1.11,
+    1.06
+   ]
+  },
+  "linen": {
+   "tile_m": 0.064,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 512,
+   "files": {
+    "albedo": "linen_albedo.webp",
+    "height": "linen_height.webp",
+    "rough": "linen_rough.webp"
+   },
+   "bytes": {
+    "albedo": 39064,
+    "height": 67062,
+    "rough": 5610
+   },
+   "kind": "fabric",
+   "notes": "plain-weave linen, 1.0 mm yarns with slubs; neutral, tinted per material",
+   "mean_srgb": "#efe9df",
+   "seam_albedo": [
+    2.57,
+    4.29
+   ],
+   "seam_height": [
+    1.34,
+    1.1
+   ]
+  },
+  "oak_natural": {
+   "tile_m": 0.6,
+   "res": 1024,
+   "rough_res": 512,
+   "height_res": 512,
+   "files": {
+    "albedo": "oak_natural_albedo.webp",
+    "height": "oak_natural_height.webp",
+    "rough": "oak_natural_rough.webp"
+   },
+   "bytes": {
+    "albedo": 48518,
+    "height": 91896,
+    "rough": 18046
+   },
+   "kind": "wood",
+   "notes": "rift-cut grain: periodic growth rings, earlywood pores, medullary flecks (oak)",
+   "mean_srgb": "#d7c19f",
+   "seam_albedo": [
+    1.27,
+    0.94
+   ],
+   "seam_height": [
+    1.38,
+    0.91
+   ]
+  },
+  "oak_warm": {
+   "tile_m": 0.6,
+   "res": 1024,
+   "rough_res": 512,
+   "height_res": 512,
+   "files": {
+    "albedo": "oak_warm_albedo.webp",
+    "height": "oak_warm_height.webp",
+    "rough": "oak_warm_rough.webp"
+   },
+   "bytes": {
+    "albedo": 75054,
+    "height": 103290,
+    "rough": 21874
+   },
+   "kind": "wood",
+   "notes": "rift-cut grain: periodic growth rings, earlywood pores, medullary flecks (oak)",
+   "mean_srgb": "#be9c71",
+   "seam_albedo": [
+    1.02,
+    0.95
+   ],
+   "seam_height": [
+    1.02,
+    0.94
+   ]
+  },
+  "rosso_levanto": {
+   "tile_m": 1.2,
+   "res": 1024,
+   "rough_res": 512,
+   "height_res": 512,
+   "files": {
+    "albedo": "rosso_levanto_albedo.webp",
+    "height": "rosso_levanto_height.webp",
+    "rough": "rosso_levanto_rough.webp"
+   },
+   "bytes": {
+    "albedo": 364430,
+    "height": 91106,
+    "rough": 14302
+   },
+   "kind": "stone",
+   "notes": "polished Rosso Levanto breccia",
+   "mean_srgb": "#917068",
+   "seam_albedo": [
+    1.19,
+    0.92
+   ],
+   "seam_height": [
+    1.04,
+    1.14
+   ]
+  },
+  "travertine": {
+   "tile_m": 1.2,
+   "res": 1024,
+   "rough_res": 512,
+   "height_res": 512,
+   "files": {
+    "albedo": "travertine_albedo.webp",
+    "height": "travertine_height.webp",
+    "rough": "travertine_rough.webp"
+   },
+   "bytes": {
+    "albedo": 47286,
+    "height": 55902,
+    "rough": 10704
+   },
+   "kind": "stone",
+   "notes": "vein-cut travertine, honed and filled",
+   "mean_srgb": "#d2bfa1",
+   "seam_albedo": [
+    0.74,
+    1.03
+   ],
+   "seam_height": [
+    0.66,
+    1.04
+   ]
+  },
+  "upholstery_luxury": {
+   "tile_m": 0.25,
+   "res": 512,
+   "rough_res": null,
+   "height_res": null,
+   "files": {
+    "albedo": "upholstery_luxury_albedo.webp",
+    "height": "velvet_height.webp",
+    "rough": "velvet_rough.webp"
+   },
+   "bytes": {
+    "albedo": 2692
+   },
+   "kind": "fabric",
+   "notes": "oxblood colourway",
+   "mean_srgb": "#5f1f25",
+   "seam_albedo": [
+    0.95,
+    0.84
+   ]
+  },
+  "upholstery_scandi": {
+   "tile_m": 0.064,
+   "res": 512,
+   "rough_res": null,
+   "height_res": null,
+   "files": {
+    "albedo": "upholstery_scandi_albedo.webp",
+    "height": "linen_height.webp",
+    "rough": "linen_rough.webp"
+   },
+   "bytes": {
+    "albedo": 38296
+   },
+   "kind": "fabric",
+   "notes": "cloud linen colourway of the linen render",
+   "mean_srgb": "#e5ded2",
+   "seam_albedo": [
+    2.4,
+    4.16
+   ]
+  },
+  "upholstery_warm": {
+   "tile_m": 0.06,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 512,
+   "files": {
+    "albedo": "upholstery_warm_albedo.webp",
+    "height": "upholstery_warm_height.webp",
+    "rough": "upholstery_warm_rough.webp"
+   },
+   "bytes": {
+    "albedo": 44552,
+    "height": 75304,
+    "rough": 8094
+   },
+   "kind": "fabric",
+   "notes": "2x2 basket weave, 1.25 mm two-ply melange yarns, fibre fuzz; Cycles geometry render",
+   "mean_srgb": "#d8cab4",
+   "seam_albedo": [
+    3.67,
+    3.77
+   ],
+   "seam_height": [
+    2.58,
+    2.48
+   ]
+  },
+  "velvet": {
+   "tile_m": 0.25,
+   "res": 512,
+   "rough_res": 256,
+   "height_res": 256,
+   "files": {
+    "albedo": "velvet_albedo.webp",
+    "height": "velvet_height.webp",
+    "rough": "velvet_rough.webp"
+   },
+   "bytes": {
+    "albedo": 6466,
+    "height": 29618,
+    "rough": 6398
+   },
+   "kind": "fabric",
+   "notes": "cotton velvet: crushed-pile field + pile speckle (shader nodes, 4-D torus)",
+   "mean_srgb": "#e6e0d8",
+   "seam_albedo": [
+    0.95,
+    0.84
+   ],
+   "seam_height": [
+    1.01,
+    0.94
+   ]
+  },
+  "walnut": {
+   "tile_m": 0.6,
+   "res": 1024,
+   "rough_res": 512,
+   "height_res": 512,
+   "files": {
+    "albedo": "walnut_albedo.webp",
+    "height": "walnut_height.webp",
+    "rough": "walnut_rough.webp"
+   },
+   "bytes": {
+    "albedo": 56384,
+    "height": 97248,
+    "rough": 18442
+   },
+   "kind": "wood",
+   "notes": "rift-cut grain: periodic growth rings, earlywood pores, medullary flecks (oak)",
+   "mean_srgb": "#63412b",
+   "seam_albedo": [
+    1.02,
+    0.99
+   ],
+   "seam_height": [
+    0.99,
+    0.91
+   ]
+  }
+ }
+}
