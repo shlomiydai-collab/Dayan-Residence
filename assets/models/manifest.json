@@ -1,0 +1,1003 @@
+{
+ "generator": "scripts/build_ultrarealistic_assets.py",
+ "blender": "5.3.1",
+ "units": "metres, glTF Y-up, front = +Z",
+ "uv": {
+  "TEXCOORD_0": "box projection in metres (style textures)",
+  "TEXCOORD_1": "AO / normal atlas"
+ },
+ "assets": {
+  "sofa": {
+   "file": "assets/models/sofa.glb",
+   "triangles": 11500,
+   "triangles_before_budget": 21408,
+   "high_poly_triangles": 383164,
+   "materials": [
+    "mat_wood_furniture",
+    "mat_metal_detail",
+    "mat_sofa_fabric",
+    "mat_pillow_accent",
+    "mat_pillow_accent2",
+    "mat_pillow_velvet",
+    "mat_throw_knit"
+   ],
+   "maps": {
+    "aoMap": 1024,
+    "normalMap": 1024,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.616,
+    0.006
+   ],
+   "bake_groups": 6,
+   "bake_reach": [
+    [
+     "cage",
+     75,
+     67
+    ],
+    [
+     "cage",
+     198,
+     104
+    ],
+    [
+     "ext 20.0 mm",
+     203,
+     217
+    ],
+    [
+     "ext 20.0 mm",
+     130,
+     139
+    ],
+    [
+     "ext 20.0 mm",
+     441,
+     1011
+    ],
+    [
+     "cage",
+     60,
+     52
+    ]
+   ],
+   "bytes": 273776,
+   "bbox_three": {
+    "min": [
+     -1.1,
+     -0.0,
+     -0.475
+    ],
+    "max": [
+     1.13,
+     1.027,
+     0.494
+    ]
+   },
+   "seconds": 33.3,
+   "notes": "hero: cloth-sim pillows + knit throw, piping & welts baked"
+  },
+  "armchair": {
+   "file": "assets/models/armchair.glb",
+   "triangles": 4132,
+   "triangles_before_budget": 4132,
+   "high_poly_triangles": 39048,
+   "materials": [
+    "mat_metal_detail",
+    "mat_chair_fabric",
+    "mat_pillow_terra"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.633,
+    0.005
+   ],
+   "bake_groups": 4,
+   "bake_reach": [
+    [
+     "ext 16.1 mm",
+     0,
+     21
+    ],
+    [
+     "ext 20.0 mm",
+     0,
+     66
+    ],
+    [
+     "ext 20.0 mm",
+     92,
+     93
+    ],
+    [
+     "ext 14.3 mm",
+     67,
+     77
+    ]
+   ],
+   "bytes": 96736,
+   "bbox_three": {
+    "min": [
+     -0.422,
+     0.0,
+     -0.423
+    ],
+    "max": [
+     0.422,
+     0.729,
+     0.4
+    ]
+   },
+   "seconds": 5.7,
+   "notes": "barrel shell + crowned cushion with welts, brass disc base"
+  },
+  "coffee_table": {
+   "file": "assets/models/coffee_table.glb",
+   "triangles": 3756,
+   "triangles_before_budget": 3756,
+   "high_poly_triangles": 18016,
+   "materials": [
+    "mat_stone_top",
+    "mat_stone_base"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.824,
+    0.229
+   ],
+   "bake_groups": 2,
+   "bake_reach": [
+    [
+     "cage",
+     2652,
+     1842,
+     "flat normal"
+    ],
+    [
+     "ext 13.3 mm",
+     36,
+     586
+    ]
+   ],
+   "bytes": 70028,
+   "bbox_three": {
+    "min": [
+     -0.477,
+     -0.001,
+     -0.477
+    ],
+    "max": [
+     0.477,
+     0.395,
+     0.477
+    ]
+   },
+   "seconds": 3.5,
+   "notes": "bullnose stone disc on twisted fluted pedestal"
+  },
+  "dining_table": {
+   "file": "assets/models/dining_table.glb",
+   "triangles": 1220,
+   "triangles_before_budget": 1220,
+   "high_poly_triangles": 3956,
+   "materials": [
+    "mat_wood_furniture",
+    "mat_metal_detail"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.87,
+    0.079
+   ],
+   "bake_groups": 2,
+   "bake_reach": [
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ],
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 39336,
+   "bbox_three": {
+    "min": [
+     -0.9,
+     0.0,
+     -0.45
+    ],
+    "max": [
+     0.9,
+     0.76,
+     0.45
+    ]
+   },
+   "seconds": 3.9,
+   "notes": "knife-edge oak top, tapered stadium legs on brass sabots"
+  },
+  "dining_chair": {
+   "file": "assets/models/dining_chair.glb",
+   "triangles": 3168,
+   "triangles_before_budget": 3168,
+   "high_poly_triangles": 31528,
+   "materials": [
+    "mat_wood_furniture",
+    "mat_chair_fabric"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.695,
+    0.021
+   ],
+   "bake_groups": 5,
+   "bake_reach": [
+    [
+     "ext 9.4 mm",
+     0,
+     0
+    ],
+    [
+     "ext 10.3 mm",
+     0,
+     0
+    ],
+    [
+     "ext 14.4 mm",
+     0,
+     0
+    ],
+    [
+     "cage",
+     447,
+     284
+    ],
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 64932,
+   "bbox_three": {
+    "min": [
+     -0.241,
+     0.0,
+     -0.244
+    ],
+    "max": [
+     0.241,
+     0.785,
+     0.243
+    ]
+   },
+   "seconds": 5.2,
+   "notes": "upholstered seat + curved shell back, splayed oak legs"
+  },
+  "stool": {
+   "file": "assets/models/stool.glb",
+   "triangles": 2840,
+   "triangles_before_budget": 2840,
+   "high_poly_triangles": 24928,
+   "materials": [
+    "mat_metal_black",
+    "mat_metal_detail",
+    "mat_wood_furniture",
+    "mat_leather"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.759,
+    0.026
+   ],
+   "bake_groups": 4,
+   "bake_reach": [
+    [
+     "cage",
+     8,
+     0
+    ],
+    [
+     "ext 6.9 mm",
+     0,
+     0
+    ],
+    [
+     "ext 14.4 mm",
+     0,
+     0
+    ],
+    [
+     "ext 20.0 mm",
+     390,
+     416
+    ]
+   ],
+   "bytes": 66556,
+   "bbox_three": {
+    "min": [
+     -0.2,
+     -0.001,
+     -0.181
+    ],
+    "max": [
+     0.2,
+     0.905,
+     0.18
+    ]
+   },
+   "seconds": 5.9,
+   "notes": "leather saddle with welt, black splayed frame, brass footrest"
+  },
+  "espresso": {
+   "file": "assets/models/espresso.glb",
+   "triangles": 3204,
+   "triangles_before_budget": 3204,
+   "high_poly_triangles": 19364,
+   "materials": [
+    "mat_espresso_body",
+    "mat_metal_black",
+    "mat_steel",
+    "mat_gauge_face",
+    "mat_metal_detail",
+    "mat_ceramic"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.565,
+    0.0
+   ],
+   "bake_groups": 11,
+   "bake_reach": [
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ],
+    [
+     "cage",
+     389,
+     0
+    ],
+    [
+     "cage",
+     645,
+     0
+    ],
+    [
+     "ext 8.0 mm",
+     33,
+     261
+    ],
+    [
+     "ext 8.0 mm",
+     17,
+     124
+    ],
+    [
+     "ext 9.1 mm",
+     0,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     2
+    ],
+    [
+     "cage",
+     86,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 81156,
+   "bbox_three": {
+    "min": [
+     -0.15,
+     0.0,
+     -0.17
+    ],
+    "max": [
+     0.15,
+     0.418,
+     0.362
+    ]
+   },
+   "seconds": 6.9,
+   "notes": "dual-gauge machine, grooved drip tray, steam wand"
+  },
+  "pendant_island": {
+   "file": "assets/models/pendant_island.glb",
+   "triangles": 1568,
+   "triangles_before_budget": 1568,
+   "high_poly_triangles": 11424,
+   "materials": [
+    "mat_opal_glass",
+    "mat_metal_detail",
+    "mat_cord"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 0
+   },
+   "ao_mean_p5": [
+    0.943,
+    0.63
+   ],
+   "bake_groups": 3,
+   "bake_reach": [
+    [
+     "ext 12.6 mm",
+     373,
+     511
+    ],
+    [
+     "ext 19.5 mm",
+     0,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 37056,
+   "bbox_three": {
+    "min": [
+     -0.142,
+     -0.14,
+     -0.142
+    ],
+    "max": [
+     0.142,
+     0.9,
+     0.142
+    ]
+   },
+   "seconds": 2.6,
+   "notes": "ribbed opal globe, brass collar & canopy (origin = globe centre)"
+  },
+  "nightstand": {
+   "file": "assets/models/nightstand.glb",
+   "triangles": 2784,
+   "triangles_before_budget": 2784,
+   "high_poly_triangles": 26392,
+   "materials": [
+    "mat_wood_furniture",
+    "mat_metal_black",
+    "mat_metal_detail",
+    "mat_ceramic_matte",
+    "mat_lamp_shade",
+    "mat_bulb"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.708,
+    0.029
+   ],
+   "bake_groups": 5,
+   "bake_reach": [
+    [
+     "cage",
+     253,
+     1
+    ],
+    [
+     "cage",
+     106,
+     0
+    ],
+    [
+     "cage",
+     207,
+     26
+    ],
+    [
+     "cage",
+     36,
+     2
+    ],
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 94960,
+   "bbox_three": {
+    "min": [
+     -0.22,
+     0.0,
+     -0.203
+    ],
+    "max": [
+     0.253,
+     1.09,
+     0.226
+    ]
+   },
+   "seconds": 5.8,
+   "notes": "drawer + open niche, recessed plinth, ribbed ceramic reading lamp"
+  },
+  "bed_master": {
+   "file": "assets/models/bed_master.glb",
+   "triangles": 12000,
+   "triangles_before_budget": 25294,
+   "high_poly_triangles": 456564,
+   "materials": [
+    "mat_metal_black",
+    "mat_bed_frame",
+    "mat_headboard",
+    "mat_bed_linen",
+    "mat_duvet",
+    "mat_pillow_euro",
+    "mat_pillow_white",
+    "mat_pillow_velvet",
+    "mat_pillow_lumbar",
+    "mat_throw_knit"
+   ],
+   "maps": {
+    "aoMap": 1024,
+    "normalMap": 1024,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.428,
+    0.0
+   ],
+   "bake_groups": 5,
+   "bake_reach": [
+    [
+     "cage",
+     720,
+     51
+    ],
+    [
+     "cage",
+     158,
+     145
+    ],
+    [
+     "cage",
+     10385,
+     1677
+    ],
+    [
+     "ext 20.0 mm",
+     1240,
+     1762
+    ],
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 360408,
+   "bbox_three": {
+    "min": [
+     -0.984,
+     -0.011,
+     -1.12
+    ],
+    "max": [
+     1.134,
+     1.005,
+     1.347
+    ]
+   },
+   "seconds": 26.9,
+   "notes": "channel-tufted headboard, cloth-sim duvet with turn-down fold, layered pillows"
+  },
+  "bed_single": {
+   "file": "assets/models/bed_single.glb",
+   "triangles": 7500,
+   "triangles_before_budget": 14476,
+   "high_poly_triangles": 256732,
+   "materials": [
+    "mat_metal_black",
+    "mat_bed_frame",
+    "mat_headboard",
+    "mat_bed_linen",
+    "mat_duvet",
+    "mat_pillow_white",
+    "mat_pillow_accent"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.465,
+    0.0
+   ],
+   "bake_groups": 5,
+   "bake_reach": [
+    [
+     "cage",
+     607,
+     42
+    ],
+    [
+     "ext 20.0 mm",
+     4,
+     0
+    ],
+    [
+     "cage",
+     4670,
+     798
+    ],
+    [
+     "ext 15.0 mm",
+     8,
+     10
+    ],
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 123560,
+   "bbox_three": {
+    "min": [
+     -0.588,
+     -0.0,
+     -1.145
+    ],
+    "max": [
+     0.58,
+     0.97,
+     1.169
+    ]
+   },
+   "seconds": 8.4,
+   "notes": "channel-tufted headboard, cloth-sim duvet with turn-down fold, layered pillows"
+  },
+  "curtains": {
+   "file": "assets/models/curtains.glb",
+   "triangles": 8160,
+   "triangles_before_budget": 8160,
+   "high_poly_triangles": 195840,
+   "materials": [
+    "mat_curtain_sheer",
+    "mat_curtain_blackout",
+    "mat_curtain_linen"
+   ],
+   "maps": {
+    "aoMap": 1024,
+    "normalMap": 1024,
+    "contactShadow": 0
+   },
+   "ao_mean_p5": [
+    0.646,
+    0.155
+   ],
+   "bake_groups": 2,
+   "bake_reach": [
+    [
+     "cage",
+     319,
+     13
+    ],
+    [
+     "cage",
+     49,
+     0
+    ]
+   ],
+   "bytes": 149464,
+   "bbox_three": {
+    "min": [
+     0.069,
+     0.015,
+     3.62
+    ],
+    "max": [
+     11.9,
+     2.665,
+     7.694
+    ]
+   },
+   "seconds": 15.5,
+   "notes": "13 panels in world space: pinch-pleat heading, gravity-flared folds, hem; sheer = no shadow"
+  },
+  "faucet_kitchen": {
+   "file": "assets/models/faucet_kitchen.glb",
+   "triangles": 960,
+   "triangles_before_budget": 960,
+   "high_poly_triangles": 3464,
+   "materials": [
+    "mat_metal_detail"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 0
+   },
+   "ao_mean_p5": [
+    0.925,
+    0.548
+   ],
+   "bake_groups": 3,
+   "bake_reach": [
+    [
+     "ext 8.3 mm",
+     0,
+     0
+    ],
+    [
+     "cage",
+     5,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 27608,
+   "bbox_three": {
+    "min": [
+     -0.03,
+     0.0,
+     -0.236
+    ],
+    "max": [
+     0.111,
+     0.414,
+     0.03
+    ]
+   },
+   "seconds": 2.1,
+   "notes": "brass gooseneck with side lever"
+  },
+  "vessel_sink": {
+   "file": "assets/models/vessel_sink.glb",
+   "triangles": 1504,
+   "triangles_before_budget": 1504,
+   "high_poly_triangles": 12192,
+   "materials": [
+    "mat_ceramic",
+    "mat_steel"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.828,
+    0.116
+   ],
+   "bake_groups": 2,
+   "bake_reach": [
+    [
+     "ext 6.3 mm",
+     0,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 53792,
+   "bbox_three": {
+    "min": [
+     -0.19,
+     0.0,
+     -0.19
+    ],
+    "max": [
+     0.19,
+     0.13,
+     0.19
+    ]
+   },
+   "seconds": 3.2,
+   "notes": "thin-wall vessel, rolled rim, slotted drain"
+  },
+  "toilet": {
+   "file": "assets/models/toilet.glb",
+   "triangles": 1636,
+   "triangles_before_budget": 1636,
+   "high_poly_triangles": 3640,
+   "materials": [
+    "mat_ceramic",
+    "mat_seat",
+    "mat_steel"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.667,
+    0.0
+   ],
+   "bake_groups": 4,
+   "bake_reach": [
+    [
+     "ext 20.0 mm",
+     0,
+     0
+    ],
+    [
+     "ext 9.5 mm",
+     0,
+     0
+    ],
+    [
+     "ext 11.3 mm",
+     0,
+     0
+    ],
+    [
+     "ext 9.1 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 46968,
+   "bbox_three": {
+    "min": [
+     -0.18,
+     0.25,
+     0.004
+    ],
+    "max": [
+     0.18,
+     0.575,
+     0.53
+    ]
+   },
+   "seconds": 4.7,
+   "notes": "wall-hung, rimless egg bowl, soft-close seat (origin = wall plane)"
+  },
+  "bar_cart": {
+   "file": "assets/models/bar_cart.glb",
+   "triangles": 4780,
+   "triangles_before_budget": 4780,
+   "high_poly_triangles": 18400,
+   "materials": [
+    "mat_metal_detail",
+    "mat_stone_top",
+    "mat_wheel",
+    "mat_crystal",
+    "mat_glass_smoked"
+   ],
+   "maps": {
+    "aoMap": 512,
+    "normalMap": 512,
+    "contactShadow": 256
+   },
+   "ao_mean_p5": [
+    0.623,
+    0.003
+   ],
+   "bake_groups": 10,
+   "bake_reach": [
+    [
+     "ext 14.4 mm",
+     2,
+     8
+    ],
+    [
+     "ext 20.0 mm",
+     1035,
+     17583
+    ],
+    [
+     "ext 6.4 mm",
+     0,
+     0
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ],
+    [
+     "ext 14.4 mm",
+     1,
+     0
+    ],
+    [
+     "ext 14.4 mm",
+     51,
+     241
+    ],
+    [
+     "ext 8.1 mm",
+     48,
+     119
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ],
+    [
+     "ext 8.1 mm",
+     64,
+     149
+    ],
+    [
+     "ext 6.0 mm",
+     0,
+     0
+    ]
+   ],
+   "bytes": 141532,
+   "bbox_three": {
+    "min": [
+     -0.422,
+     0.0,
+     -0.231
+    ],
+    "max": [
+     0.419,
+     0.959,
+     0.231
+    ]
+   },
+   "seconds": 9.8,
+   "notes": "Neo-Deco: brass frame, marble trays, fan-arch handle, crystal set"
+  }
+ }
+}

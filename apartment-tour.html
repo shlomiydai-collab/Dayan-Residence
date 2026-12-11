@@ -42,7 +42,7 @@
   #styleSeg .sw{display:flex;direction:ltr}
   #styleSeg .sw i{width:13px;height:13px;border-radius:50%;margin-left:-3px;box-shadow:0 0 0 1.5px rgba(30,25,21,.55)}
   #styleSeg .sw i:first-child{margin-left:0}
-  #styleSeg .nm{font-size:12.5px;line-height:1.2;white-space:nowrap}
+  #styleSeg .nm{font-size:12.5px;line-height:1.15;white-space:normal;text-align:center;text-wrap:balance}
   #styleSeg button[aria-busy="true"]{background:rgba(226,185,127,.3);color:var(--ink)}
   #styleSeg button[aria-busy="true"]::after{content:"";position:absolute;right:0;bottom:0;height:2px;width:100%;background:var(--accent);
     transform-origin:right;transform:scaleX(var(--p,0));transition:transform .2s}
@@ -255,7 +255,7 @@
       <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>0</kbd></span><span>בוקר · צהריים · שקיעה · לילה</span>
       <span><kbd>[</kbd><kbd>]</kbd></span><span>חצי שעה אחורה · קדימה</span>
       <span><kbd>P</kbd></span><span>מעבר יום אוטומטי</span>
-      <span><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd></span><span>מודרני חם · סקנדינבי · יוקרה</span>
+      <span><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd></span><span>מודרני חם · מינימליזם פיסולי · ניאו-דקו</span>
       <span><kbd>H</kbd></span><span>הסתרת הממשק</span>
     </div>
   </div>
@@ -332,6 +332,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 window.__tourStarted = true;
 clearTimeout(window.__bootTimer);
@@ -1138,6 +1140,14 @@ function* genRugIt(o) {
       const s1 = (u + v) * 4 + wob, s2 = (u - v + 2) * 4 + wob;
       const dl = Math.min(0.5 - Math.abs((s1 % 1) - 0.5), 0.5 - Math.abs((s2 % 1) - 0.5));
       if (dl < 0.028) { mix(ac, 0.85); lvl = 1.25; }
+    } else if (o.pattern === 'fan') {
+      /* מניפות ארט-דקו בשורות מוסטות: קשתות קונצנטריות + צלעות רדיאליות */
+      const n = 6, cu = u * n, cv = v * n * 1.2, row = Math.floor(cv), off = (row & 1) * 0.5;
+      const fu = ((cu + off) % 1) - 0.5, fv = 1 - (cv - row), rr = Math.hypot(fu, fv), an = Math.atan2(fu, fv);
+      if (rr < 0.74) {
+        const ring = Math.abs(((rr * 5.5) % 1) - 0.5) > 0.4, rib = rr > 0.2 && Math.abs(((an / Math.PI * 7 + 20) % 1) - 0.5) > 0.44;
+        if (ring || rib) { mix(ac, 0.88); lvl = 1.25; } else if (rr < 0.2) { mix(bo, 0.5); }
+      } else if (rr < 0.78) { mix(bo, 0.85); lvl = 1.15; }
     } else if (o.pattern === 'vintage') {
       const n = A(x * 0.5 + ph, y * 0.5) * 0.7 + B(x * 0.5, y * 0.5) * 0.3;
       w = smooth(clamp(Math.sin(n * 24) * 1.3, 0, 1)) * 0.55; mix(ac, w);
@@ -1365,16 +1375,16 @@ const artSlots = (s) => ({ artDining: TS.art(s, 'artDining'), artMaster: TS.art(
 
 const STYLE_REGISTRY = {
   warm: {
-    name: 'מודרני חם', desc: 'אלון טבעי · טרוורטין · בוקלה ופשתן · מתכת שחורה מט',
-    swatches: ['#c9a57a', '#ece4d8', '#d6c1a1', '#2b2927'],
-    light: { tint: '#ffc58f', sunTint: '#ffffff', gain: 1, exposure: 1, env: 1, fill: 1, sun: 1, rect: 1, halo: 1, eve: 1 },
+    name: 'מודרני חם', desc: 'אלון טבעי בעומק סיבים · טרוורטין ואבן מט · בוקלה ופשתן חול-שמנת · אלומיניום שחור מט',
+    swatches: ['#c9a57a', '#e4d9c6', '#d9ccb6', '#2b2927'],
+    light: { tint: '#ffc58f', sunTint: '#ffffff', bounce: '#cdb79a', gain: 1, exposure: 1, env: 1, fill: 1, sun: 1, rect: 1, halo: 1, eve: 1 },
     tex: {
       floorMain: TS.tiles('warm-porc', { px: 1024, n: 2, base: '#d8cfc2', grout: '#c4b9aa', vein: '#bfb3a2', veins: 3, veinA: 0.7, seed: 3, rough: 0.5, tint: 0.035 }, 2.4),
       floorWood: TS.planks('oak', { lo: '#b48c5f', hi: '#d6b68c', seed: 101, n: 5, knots: 1.3, cath: 0.45, rough: 0.5 }, 0.95, 2.4),
       bathFloor: TS.tiles('travertine', { px: 1024, n: 2, base: '#ccbea8', grout: '#b8ab96', seed: 9, bands: 0.14, pits: 1, rough: 0.6, groutW: 2 }, 1.2),
-      stone: TS.marble('warm-quartz', { base: '#ece5da', vein: '#b7a487', seed: 17, cx: 1, cy: 1, amp: 6, sharp: 14, veinA: 0.32, strokes: 4, strokeA: 0.7, rough: 0.18 }, 1.2),
+      stone: TS.marble('warm-travertine', { base: '#e4d9c6', vein: '#c3ad8b', seed: 17, cx: 1, cy: 3, amp: 5, sharp: 7, veinA: 0.34, strokes: 6, strokeA: 0.5, rough: 0.46 }, 1.2),
       joinery: TS.veneer('oak', '#a98557', '#cfa97c', 31, false),
-      upholstery: TS.weave('sand-linen', '#d5c8b4', 4, 0.16, 3, 0.12),
+      upholstery: TS.weave('sand-boucle-linen', '#dacdb8', 4, 0.18, 3, 0.12),
       rugLiving: TS.rug('warm-living', { field: '#cdbda3', border: '#5b524a', accent: '#a58d70', pattern: 'border', seed: 1 }),
       rugMaster: TS.rug('warm-master', { field: '#ddd2bf', border: '#b59f83', accent: '#c98f6b', pattern: 'border', seed: 2 }),
       ...artSlots('warm'),
@@ -1384,8 +1394,9 @@ const STYLE_REGISTRY = {
       sage: { color: '#a7b09a' }, terra: { color: '#c98f6b' }, greige: { color: '#b5aa9a', roughness: 0.6 }, sageLacquer: { color: '#a3ad97' },
       oakDark: { color: '#b49a80' }, oak: { envBase: 0.7 },
       floorPorc: { bumpScale: 1.5, envBase: 0.6 }, floorOak: { bumpScale: 1.2, envBase: 0.55 }, trav: { bumpScale: 1.6, envBase: 0.6 },
-      quartz: { clearcoat: 0.25, clearcoatRoughness: 0.35, bumpScale: 0.3, envBase: 0.9 },
+      quartz: { clearcoat: 0.06, clearcoatRoughness: 0.55, bumpScale: 0.6, envBase: 0.7 },
       sofa: { color: '#ffffff', sheen: 0.7, sheenRoughness: 0.75, sheenColor: '#fff4e6', bumpScale: 0.8 },
+      steel: { color: '#c9c7c2', roughness: 1 }, ceramic: { color: '#f6f4f0' },
       boucle: { color: '#ffffff' }, linenOat: { color: '#d3c4ad' }, linenSage: { color: '#b9c2ab' }, linenTerra: { color: '#d79c78' }, rust: { color: '#c0764c' },
       blackout: { color: '#d4c4ac' }, leather: { color: '#8b5b37' }, shade: { color: '#f1e8da' },
       ceramicMatte: { color: '#cfc3b1' }, ceramicDark: { color: '#5a4c40' }, zellige: { color: '#ffffff' },
@@ -1398,65 +1409,67 @@ const STYLE_REGISTRY = {
     },
   },
   scandi: {
-    name: 'סקנדינבי', desc: 'ליבנה בהיר · קרארה · פשתן אבן · מרווה ואפור-כחול',
-    swatches: ['#e6d6ba', '#f7f7f5', '#b2bfa8', '#a8b7c4'],
-    light: { tint: '#ffd3a5', sunTint: '#f3f7ff', gain: 0.95, exposure: 1.07, env: 1.05, fill: 1.22, sun: 0.92, rect: 1.15, halo: 0.82, eve: 0.95 },
+    name: 'מינימליזם פיסולי', desc: 'מינימליזם חם ופיסולי · Cloud Dancer · טיח מינרלי ומיקרוצמנט · פשתן · עץ טבעי · ברונזה',
+    swatches: ['#f0eee9', '#dccfbd', '#b9987a', '#7d6650'],
+    light: { tint: '#ffcf9e', sunTint: '#fff6ec', bounce: '#dfd5c6', gain: 0.95, exposure: 1.05, env: 1.0, fill: 1.18, sun: 0.95, rect: 1.12, halo: 0.85, eve: 0.95 },
     tex: {
-      floorMain: TS.planks('birch', { lo: '#d1bb99', hi: '#ecdec4', seed: 202, n: 4, knots: 0.7, knotR: 3, cath: 0.3, rough: 0.56 }, 0.88, 2.4),
-      floorWood: TS.planks('birch', { lo: '#d1bb99', hi: '#ecdec4', seed: 202, n: 4, knots: 0.7, knotR: 3, cath: 0.3, rough: 0.56 }, 0.88, 2.4),
+      floorMain: TS.tiles('microcement', { px: 1024, n: 1, base: '#d7cfc3', grout: '#d1c9bc', seed: 202, tint: 0, speck: 0.05, bands: 0.07, rough: 0.6, groutW: -3 }, 2.4),   /* groutW<-2: משטח רציף בלי פוגות ובלי שקע שוליים */
+      floorWood: TS.planks('natural-oak', { lo: '#c09f78', hi: '#dcc29c', seed: 212, n: 5, knots: 0.9, cath: 0.4, rough: 0.55 }, 0.95, 2.4),
       bathFloor: TS.tiles('limestone', { px: 1024, n: 2, base: '#e4dfd6', grout: '#cfc9bf', seed: 19, speck: 0.07, rough: 0.62, groutW: 2, tint: 0.02, bands: 0.05 }, 1.2),
-      stone: TS.marble('carrara', { base: '#f0f0ed', vein: '#8b9198', seed: 23, cx: 1, cy: 2, amp: 8, sharp: 22, veinA: 0.5, strokes: 6, rough: 0.14 }, 1.2),
-      joinery: TS.veneer('birch', '#d8c3a0', '#efe1c6', 37, false),
-      upholstery: TS.weave('stone-linen', '#d8d5cd', 3, 0.12, 5, 0.1),
-      rugLiving: TS.rug('scandi-living', { field: '#ece7dd', border: '#ece7dd', accent: '#8e8a83', pattern: 'diamond', seed: 3 }),
-      rugMaster: TS.rug('scandi-master', { field: '#e6e3dc', border: '#a8b7c4', accent: '#b2bfa8', pattern: 'border', seed: 4 }),
+      stone: TS.marble('limestone', { base: '#e6dfd2', vein: '#c9bda7', seed: 23, cx: 1, cy: 2, amp: 5, sharp: 6, veinA: 0.28, strokes: 3, rough: 0.5 }, 1.2),
+      joinery: TS.veneer('natural-oak', '#c6a780', '#dfc6a0', 37, false),
+      upholstery: TS.weave('cloud-linen', '#e8e2d7', 3, 0.14, 5, 0.1),
+      rugLiving: TS.rug('sculpt-living', { field: '#e3dbcc', border: '#cbbca4', accent: '#b9987a', pattern: 'border', seed: 3 }),
+      rugMaster: TS.rug('sculpt-master', { field: '#e9e2d6', border: '#c7b59b', accent: '#b88a6c', pattern: 'border', seed: 4 }),
       ...artSlots('scandi'),
     },
     props: {
-      wall: { color: '#f7f7f5' }, feature: { color: '#e2ded6' }, trim: { color: '#f5f4f1' },
-      sage: { color: '#b2bfa8' }, terra: { color: '#a8b7c4' }, greige: { color: '#ebe8e2', roughness: 0.55 }, sageLacquer: { color: '#bcc7b3' },
-      oakDark: { color: '#ddd0bd' }, oak: { envBase: 0.6 },
-      floorPorc: { bumpScale: 1.1, envBase: 0.5 }, floorOak: { bumpScale: 1.1, envBase: 0.5 }, trav: { bumpScale: 1.2, envBase: 0.55 },
-      quartz: { clearcoat: 0.3, clearcoatRoughness: 0.25, bumpScale: 0.25, envBase: 0.95 },
-      sofa: { color: '#ffffff', sheen: 0.6, sheenRoughness: 0.8, sheenColor: '#ffffff', bumpScale: 0.7 },
-      boucle: { color: '#f6f4f0' }, linenOat: { color: '#e4e1da' }, linenSage: { color: '#aebbc6' }, linenTerra: { color: '#d9d4c9' }, rust: { color: '#9fb0bf' },
-      blackout: { color: '#eeebe5' }, leather: { color: '#b08a68' }, shade: { color: '#f7f5f0' },
-      ceramicMatte: { color: '#e7e4dd' }, ceramicDark: { color: '#8c9aa3' }, zellige: { color: '#e9eef0' },
-      brass: { color: '#c8c6c0', metalness: 0.9, roughness: 0.7, envBase: 1.1 },
-      knit: { color: '#bcc5cd' }, velvet: { color: '#b2bfa8', sheenColor: '#f2f6ee' }, towel: { color: '#f7f7f5' }, placemat: { color: '#dcd7cc' }, bathMat: { color: '#ebe8e1' },
-      runner: { color: '#c3ccbb' }, napkin: { color: '#e9ecef' }, plate: { color: '#f8f8f6' }, plate2: { color: '#a8b7c4' },
-      frame: { color: '#dcc8a6', metalness: 0, roughness: 0.62, envBase: 0.6 }, passe: { color: '#fbfbf9' },
-      espresso: { color: '#f4f4f2', metalness: 0.1, roughness: 0.3 },
-      bookA: { color: '#d9d4c9' }, bookB: { color: '#8c9aa3' },
+      wall: { color: '#f0eee9' }, feature: { color: '#e0d6c6' }, trim: { color: '#eeebe5' },
+      sage: { color: '#b3ae98' }, terra: { color: '#c39074' }, greige: { color: '#e0d8cb', roughness: 0.6 }, sageLacquer: { color: '#c2bda8' },
+      oakDark: { color: '#cdb79a' }, oak: { envBase: 0.6 },
+      floorPorc: { bumpScale: 0.7, envBase: 0.45 }, floorOak: { bumpScale: 1.1, envBase: 0.5 }, trav: { bumpScale: 1.2, envBase: 0.55 },
+      quartz: { clearcoat: 0.05, clearcoatRoughness: 0.6, bumpScale: 0.5, envBase: 0.7 },
+      sofa: { color: '#ffffff', sheen: 0.55, sheenRoughness: 0.85, sheenColor: '#fffaf2', bumpScale: 0.8 },
+      steel: { color: '#b9b4ab', roughness: 1.1 }, ceramic: { color: '#f2efe9' },
+      boucle: { color: '#efe9df' }, linenOat: { color: '#ddd2c0' }, linenSage: { color: '#c8c3ae' }, linenTerra: { color: '#cf9f84' }, rust: { color: '#b98468' },
+      blackout: { color: '#e8e1d5' }, leather: { color: '#9b7759' }, shade: { color: '#f5f0e7' },
+      ceramicMatte: { color: '#e6e0d5' }, ceramicDark: { color: '#9d8a76' }, zellige: { color: '#efebe4' },
+      brass: { color: '#8f7154', metalness: 0.85, roughness: 0.95, envBase: 0.95 },
+      knit: { color: '#e6dfd2' }, velvet: { color: '#b39577', sheenColor: '#fff1e0' }, towel: { color: '#f3efe8' }, placemat: { color: '#d8cbb7' }, bathMat: { color: '#e6dfd3' },
+      runner: { color: '#d6c9b4' }, napkin: { color: '#ece6dc' }, plate: { color: '#f6f3ee' }, plate2: { color: '#c9a98c' },
+      frame: { color: '#c8ab84', metalness: 0, roughness: 0.6, envBase: 0.6 }, passe: { color: '#f7f4ee' },
+      espresso: { color: '#efebe4', metalness: 0.1, roughness: 0.32 },
+      bookA: { color: '#d8ccb8' }, bookB: { color: '#9d8a76' },
     },
   },
   luxury: {
-    name: 'יוקרה חמה', desc: 'אגוז אמריקאי · קלקטה גולד · קטיפת קוניאק · זהב מוברש',
-    swatches: ['#5c3a26', '#c9a063', '#8f4f2a', '#d3c6b6'],
-    light: { tint: '#ffa862', sunTint: '#ffe0bd', gain: 1.38, exposure: 0.94, env: 1.25, fill: 0.78, sun: 1.06, rect: 0.85, halo: 1.3, eve: 1.15 },
+    name: 'ניאו-דקו', desc: 'שיש רוסו לבנטו · קטיפת בורדו · פליז מלוטש וכרום · מניפות ושברונים · עגלת בר',
+    swatches: ['#6b2328', '#c9a063', '#e9e3da', '#1f1c1b'],
+    light: { tint: '#ffa862', sunTint: '#ffe0bd', bounce: '#a87a62', gain: 1.38, exposure: 0.94, env: 1.25, fill: 0.82, sun: 1.06, rect: 0.85, halo: 1.3, eve: 1.15 },
     tex: {
       floorMain: TS.chevron('walnut', { lo: '#4a2f1f', hi: '#7b5236', seed: 7 }, 1.6),
       floorWood: TS.planks('walnut', { lo: '#4c3020', hi: '#7a5135', seed: 303, n: 5, knots: 0.9, cath: 0.6, rough: 0.42 }, 0.95, 2.4),
-      bathFloor: TS.tiles('emperador', { px: 1024, n: 2, base: '#4e3728', grout: '#3b2a1f', vein: '#d4bc95', veins: 6, veinA: 1, seed: 29, rough: 0.22, tint: 0.06, speck: 0.07, groutW: 2 }, 1.2),
-      stone: TS.marble('calacatta-gold', { base: '#f3eee6', vein: '#6c6158', gold: '#b8904f', goldA: 0.85, seed: 41, cx: 2, cy: 1, amp: 9, sharp: 10, veinA: 0.72, strokes: 5, rough: 0.1 }, 1.2),
+      bathFloor: TS.tiles('nero-marquina', { px: 1024, n: 2, base: '#24211f', grout: '#171615', vein: '#e9e4dc', veins: 5, veinA: 0.85, seed: 29, rough: 0.16, tint: 0.04, speck: 0.05, groutW: 2 }, 1.2),
+      stone: TS.marble('rosso-levanto', { base: '#6a2a2b', vein: '#e6d8cb', gold: '#3a1719', goldA: 0.6, seed: 41, cx: 2, cy: 1, amp: 10, sharp: 9, veinA: 0.72, strokes: 7, strokeA: 0.8, rough: 0.1 }, 1.2),
       joinery: TS.veneer('walnut', '#4a2e1e', '#7d5538', 43, true),
-      upholstery: TS.velvet('cognac', '#8f4f2a', 4, 0.25),
-      rugLiving: TS.rug('lux-living', { field: '#b49a7e', border: '#6e3f24', accent: '#dcc9a8', wear: '#eadcc4', pattern: 'vintage', seed: 5 }),
-      rugMaster: TS.rug('lux-master', { field: '#cdb594', border: '#8a5a3a', accent: '#efe1c9', pattern: 'border', seed: 6 }),
+      upholstery: TS.velvet('oxblood', '#5f1f25', 4, 0.25),
+      rugLiving: TS.rug('deco-fan', { field: '#e3d6c0', border: '#2a2423', accent: '#b8914f', pattern: 'fan', seed: 5 }),
+      rugMaster: TS.rug('deco-master', { field: '#d9c7aa', border: '#5f1f25', accent: '#c9a063', pattern: 'fan', seed: 6 }),
       ...artSlots('luxury'),
     },
     props: {
-      wall: { color: '#d6c9b9' }, feature: { color: '#8f7c69' }, trim: { color: '#dcd2c5' },
-      sage: { color: '#8f9a82' }, terra: { color: '#a8693c' }, greige: { color: '#3e3530', roughness: 0.42 }, sageLacquer: { color: '#8e9a85' },
+      wall: { color: '#ddd2c4' }, feature: { color: '#74443c' }, trim: { color: '#e2d8cb' },
+      sage: { color: '#2f4b45' }, terra: { color: '#8c3b2f' }, greige: { color: '#2b2523', roughness: 0.42 }, sageLacquer: { color: '#2f4b45' },
       oakDark: { color: '#8a6a55' }, oak: { envBase: 0.85 },
       floorPorc: { bumpScale: 1.3, envBase: 0.75 }, floorOak: { bumpScale: 1.2, envBase: 0.7 }, trav: { bumpScale: 1.4, envBase: 0.9 },
-      quartz: { clearcoat: 0.45, clearcoatRoughness: 0.12, bumpScale: 0.2, envBase: 1.15 },
-      sofa: { color: '#ffffff', sheen: 1, sheenRoughness: 0.32, sheenColor: '#f0b27c', bumpScale: 0.5 },
-      boucle: { color: '#dccaa9' }, linenOat: { color: '#cdb08a' }, linenSage: { color: '#6f7a62' }, linenTerra: { color: '#a8693c' }, rust: { color: '#7a3f22' },
-      blackout: { color: '#7d6a58' }, leather: { color: '#5a3624' }, shade: { color: '#ead7b5' },
-      ceramicMatte: { color: '#3d3531' }, ceramicDark: { color: '#2a2522' }, zellige: { color: '#8c9478' },
-      brass: { color: '#c9a063', metalness: 0.95, roughness: 0.6, envBase: 1.45 },
-      knit: { color: '#cdb594' }, velvet: { color: '#cdb08a', sheenColor: '#fff0d6' }, towel: { color: '#d8c7ab' }, placemat: { color: '#2d2825' }, bathMat: { color: '#8a6e55' },
+      quartz: { clearcoat: 0.6, clearcoatRoughness: 0.08, bumpScale: 0.2, envBase: 1.2 },
+      sofa: { color: '#ffffff', sheen: 1, sheenRoughness: 0.3, sheenColor: '#e8908a', bumpScale: 0.5 },
+      steel: { color: '#f1f1f3', roughness: 0.35 }, ceramic: { color: '#f7f5f1' },
+      boucle: { color: '#e9dfcc' }, linenOat: { color: '#d6c3a2' }, linenSage: { color: '#2f4b45' }, linenTerra: { color: '#8c3b2f' }, rust: { color: '#6e1d24' },
+      blackout: { color: '#5f1f25' }, leather: { color: '#4a2019' }, shade: { color: '#efdcb8' },
+      ceramicMatte: { color: '#2c2725' }, ceramicDark: { color: '#1f1b1a' }, zellige: { color: '#2f4b45' },
+      brass: { color: '#d8b06a', metalness: 1, roughness: 0.42, envBase: 1.6 },
+      knit: { color: '#d6c09b' }, velvet: { color: '#c9a063', sheenColor: '#fff0d0' }, towel: { color: '#d8c7ab' }, placemat: { color: '#2d2825' }, bathMat: { color: '#8a6e55' },
       runner: { color: '#cdb08a' }, napkin: { color: '#efe6d6' }, plate: { color: '#f4f0ea' }, plate2: { color: '#262220' },
       frame: { color: '#c09a5b', metalness: 0.95, roughness: 0.3, envBase: 1.3 }, passe: { color: '#efe7d8' },
       espresso: { color: '#cfcbc4', metalness: 0.95, roughness: 0.18 },
@@ -1466,7 +1479,7 @@ const STYLE_REGISTRY = {
 };
 for (const id of STYLE_IDS) {
   const r = STYLE_REGISTRY[id], l = r.light;
-  r.lightV = { ...l, tint: new THREE.Color(l.tint), sunTint: new THREE.Color(l.sunTint) };
+  r.lightV = { ...l, tint: new THREE.Color(l.tint), sunTint: new THREE.Color(l.sunTint), bounce: new THREE.Color(l.bounce) };
   for (const name in r.props) for (const k in r.props[name]) { const v = r.props[name][k]; if (typeof v === 'string') r.props[name][k] = new THREE.Color(v); }
 }
 /* איזה חומר מקבל איזו מפה מכל חריץ: m=map r=roughnessMap b=bumpMap x=metalnessMap */
@@ -1485,7 +1498,7 @@ const CANVAS_CACHE = new Map();   // מפתח מפרט → קנבסים (נשמ�
 const BASE_TEX = new Map();       // מפתח → טקסטורות בסיס; העותקים לפי חריץ חולקים את אותו מקור GPU
 const STYLE_TEX = {};             // סגנון → { slot: {map, roughnessMap, bumpMap, metalnessMap} }
 const STYLE_JOBS = [];
-const SL = { tint: new THREE.Color('#ffc58f'), sunTint: new THREE.Color('#ffffff'), gain: 1, exposure: 1, env: 1, fill: 1, sun: 1, rect: 1, halo: 1, eve: 1 };
+const SL = { tint: new THREE.Color('#ffc58f'), sunTint: new THREE.Color('#ffffff'), bounce: new THREE.Color('#c8b294'), gain: 1, exposure: 1, env: 1, fill: 1, sun: 1, rect: 1, halo: 1, eve: 1 };
 const SL_KEYS = ['gain', 'exposure', 'env', 'fill', 'sun', 'rect', 'halo', 'eve'];
 const STYLE = { cur: DEFAULT_STYLE, want: DEFAULT_STYLE, commit: null, t: 1, dur: 0.4, lerps: [], slFrom: null, slTo: null, xf: 0, xfDur: 0.45, used: [DEFAULT_STYLE], uiT: 0 };
 
@@ -1573,9 +1586,10 @@ function writeLerps(t) {
   }
   const a = STYLE.slFrom, b = STYLE.slTo;
   if (a && b) {
-    SL.tint.copy(a.tint).lerp(b.tint, t); SL.sunTint.copy(a.sunTint).lerp(b.sunTint, t);
+    SL.tint.copy(a.tint).lerp(b.tint, t); SL.sunTint.copy(a.sunTint).lerp(b.sunTint, t); SL.bounce.copy(a.bounce).lerp(b.bounce, t);
     for (let i = 0; i < SL_KEYS.length; i++) { const k = SL_KEYS[i]; SL[k] = lerp(a[k], b[k], t); }
   }
+  syncGLB();
 }
 function swapStyleTextures(id) {
   const tex = styleTextures(id);
@@ -1586,13 +1600,16 @@ function swapStyleTextures(id) {
       for (const ch of keys) { const k = CH[ch]; if (m[k] && set[k]) m[k] = set[k]; }   // רק החלפה — אף מפה לא נוספת או נעלמת, אין הידור שיידרים
     }
   }
+  syncGLB();
 }
 /* מצב התחלתי: ערכי ברירת המחדל נכתבים ישירות לחומרים */
 function applyStyleInstant(id) {
   STYLE.lerps = buildLerps(id); STYLE.slFrom = STYLE.slTo = STYLE_REGISTRY[id].lightV;
   writeLerps(1); STYLE.lerps = [];
   for (const name in STYLE_REGISTRY[id].props) { const m = matOf(name); if (m && STYLE_REGISTRY[id].props[name].envBase !== undefined) m.envMapIntensity = STYLE_REGISTRY[id].props[name].envBase; }
+  syncGLB();
   STYLE.cur = STYLE.want = id;
+  glbStyleExtras(id);
 }
 /* צילום הפריים האחרון לקנבס-על — ההחלפה (והעלאת הטקסטורות) מתרחשת מאחוריו, ואז הוא דוהה */
 function snapshotView() {
@@ -1608,10 +1625,11 @@ function commitStyle(id, animate = true) {
   if (animate && !REDUCED && snapshotView()) STYLE.xf = STYLE.xfDur;
   swapStyleTextures(id);
   STYLE.lerps = buildLerps(id);
-  STYLE.slFrom = { tint: SL.tint.clone(), sunTint: SL.sunTint.clone() };
+  STYLE.slFrom = { tint: SL.tint.clone(), sunTint: SL.sunTint.clone(), bounce: SL.bounce.clone() };
   for (const k of SL_KEYS) STYLE.slFrom[k] = SL[k];
   STYLE.slTo = STYLE_REGISTRY[id].lightV;
   STYLE.cur = id;
+  glbStyleExtras(id);
   if (!animate || REDUCED) { STYLE.t = 1; writeLerps(1); } else STYLE.t = 0;
   STYLE.used = [id, from];
   for (const sid of STYLE_IDS) if (STYLE_TEX[sid] && !STYLE.used.includes(sid)) disposeStyleTex(sid);
@@ -2109,19 +2127,22 @@ function buildArchitecture() {
   });
 
   /* ---------- וילונות כפולים (וילון + פשתן) בכיסי הגבס ---------- */
-  curtain('z', 3.62, 4.70, 0.095, 2.665, 0.015, M.sheer, 9, 0.02, 11, false);
-  curtain('z', 3.98, 4.72, 0.16, 2.665, 0.015, M.blackout, 7, 0.028, 12);
-  curtain('x', 0.30, 0.92, 7.605, 2.665, 0.015, M.sheer, 9, 0.02, 13, false);
-  curtain('x', 2.98, 3.62, 7.605, 2.665, 0.015, M.sheer, 9, 0.02, 14, false);
-  curtain('x', 0.28, 0.72, 7.66, 2.665, 0.015, M.linenOat, 7, 0.025, 15);
-  curtain('x', 3.20, 3.64, 7.66, 2.665, 0.015, M.linenOat, 7, 0.025, 16);
-  curtain('x', 6.16, 6.66, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 17);
-  curtain('x', 8.34, 8.78, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 18);
-  curtain('x', 6.30, 6.95, 6.365, 2.665, 0.015, M.sheer, 9, 0.018, 19, false);
-  curtain('x', 8.98, 9.50, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 20);
-  curtain('x', 11.40, 11.90, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 21);
-  curtain('x', 9.10, 9.85, 6.365, 2.665, 0.015, M.sheer, 9, 0.018, 22, false);
-  curtain('x', 11.05, 11.80, 6.365, 2.665, 0.015, M.sheer, 9, 0.018, 23, false);
+  /* 13 פאנלים בקפלי כבידה ובקפלי סיכה (Blender, קואורדינטות עולם); חלופה: וילונות הגל המקוריים */
+  fur('curtains', 0, 0, 0, 0, { layer: LAYERS.arch, hover: false, contact: false }, () => {
+    curtain('z', 3.62, 4.70, 0.095, 2.665, 0.015, M.sheer, 9, 0.02, 11, false);
+    curtain('z', 3.98, 4.72, 0.16, 2.665, 0.015, M.blackout, 7, 0.028, 12);
+    curtain('x', 0.30, 0.92, 7.605, 2.665, 0.015, M.sheer, 9, 0.02, 13, false);
+    curtain('x', 2.98, 3.62, 7.605, 2.665, 0.015, M.sheer, 9, 0.02, 14, false);
+    curtain('x', 0.28, 0.72, 7.66, 2.665, 0.015, M.linenOat, 7, 0.025, 15);
+    curtain('x', 3.20, 3.64, 7.66, 2.665, 0.015, M.linenOat, 7, 0.025, 16);
+    curtain('x', 6.16, 6.66, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 17);
+    curtain('x', 8.34, 8.78, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 18);
+    curtain('x', 6.30, 6.95, 6.365, 2.665, 0.015, M.sheer, 9, 0.018, 19, false);
+    curtain('x', 8.98, 9.50, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 20);
+    curtain('x', 11.40, 11.90, 6.30, 2.665, 0.015, M.blackout, 7, 0.028, 21);
+    curtain('x', 9.10, 9.85, 6.365, 2.665, 0.015, M.sheer, 9, 0.018, 22, false);
+    curtain('x', 11.05, 11.80, 6.365, 2.665, 0.015, M.sheer, 9, 0.018, 23, false);
+  });
   BX(A, M.linenTerra, -3.57, -3.55, 1.72, 2.08, 5.82, 6.88, {});
   for (let i = 0; i < 3; i++) CY(A, M.linenTerra, 0.022, 0.022, 1.06, -3.545, 1.74 + i * 0.1, 6.35, { rx: Math.PI / 2, seg: 10 });
   BX(A, M.alu, -3.59, -3.54, 2.08, 2.12, 5.80, 6.90, {});
@@ -2236,6 +2257,173 @@ function books(parent, x, y, z, ry, n, seed) {
     BC(parent, cols[(R() * cols.length) | 0], w, t, d, x, yy + t / 2, z, { ry: ry + (R() - 0.5) * 0.25 });
     yy += t;
   }
+}
+
+/* =====================================================================
+   GLB — רהיטי Hero שנבנו, עובדו ונאפו ב-Blender (scripts/build_ultrarealistic_assets.py)
+   כל נכס: Draco + WebP · UV0 במטרים (אותו כלל כמו projectUV, כך שטקסטורות הסגנון נפרשות זהה) ·
+   UV1 אטלס ל-AO ולמפת נורמלים אפויות מ-High-poly · משטח צל-מגע אפוי בצורת הרהיט.
+   חריצי החומר קבועים בשמם (mat_sofa_fabric…) ומחוברים לחומרי הבסיס שמתג הסגנון שולט בהם.
+   ===================================================================== */
+const GLB_DIR = 'assets/models/';
+const GLB_FILES = ['sofa', 'armchair', 'coffee_table', 'dining_table', 'dining_chair', 'stool', 'espresso', 'pendant_island',
+  'nightstand', 'bed_master', 'bed_single', 'curtains', 'faucet_kitchen', 'vessel_sink', 'toilet', 'bar_cart'];
+const GLB = { assets: {}, clones: [], mats: new Map(), extras: null };
+/* חריץ סמנטי → חומר הבסיס (MAT) */
+const GLB_SLOT = {
+  mat_sofa_fabric: 'sofa', mat_chair_fabric: 'boucle', mat_pillow_accent: 'rust', mat_pillow_accent2: 'linenSage',
+  mat_pillow_velvet: 'velvet', mat_pillow_euro: 'linenOat', mat_pillow_lumbar: 'boucle', mat_pillow_terra: 'linenTerra',
+  mat_pillow_white: 'linenWhite', mat_throw_knit: 'knit', mat_wood_furniture: 'oak', mat_metal_detail: 'brass',
+  mat_metal_black: 'blackMatte', mat_stone_top: 'quartz', mat_stone_base: 'quartz', mat_bed_linen: 'linenWhite',
+  mat_bed_frame: 'oak', mat_headboard: 'linenOat', mat_duvet: 'linenWhite', mat_leather: 'leather', mat_ceramic: 'ceramic',
+  mat_ceramic_matte: 'ceramicMatte', mat_lamp_shade: 'shade', mat_bulb: 'bulb', mat_opal_glass: 'opal', mat_cord: 'blackMatte',
+  mat_curtain_sheer: 'sheer', mat_curtain_linen: 'linenOat', mat_curtain_blackout: 'blackout', mat_espresso_body: 'espresso',
+  mat_steel: 'steel', mat_gauge_face: 'whiteMatte', mat_seat: 'whiteMatte', mat_glass_smoked: 'smoked', mat_crystal: 'crystal',
+  mat_wheel: 'blackMatte',
+};
+/* זוהרים/שקופים: חומר הבסיס עצמו (מערכת התאורה והזכוכית מנהלות אותם) */
+const GLB_DIRECT = new Set(['mat_lamp_shade', 'mat_bulb', 'mat_opal_glass', 'mat_curtain_sheer', 'mat_crystal', 'mat_glass_smoked']);
+const GLB_NOCAST = new Set(['mat_bulb', 'mat_opal_glass', 'mat_curtain_sheer', 'mat_cord', 'mat_crystal', 'mat_glass_smoked']);
+/* חפצי נוי שלא קובעים את גובה הריחוף (כריות, שמיכות, ראש מיטה צמוד-קיר, מנורות) */
+const GLB_DECOR = new Set(['mat_lamp_shade', 'mat_bulb', 'mat_ceramic_matte', 'mat_opal_glass', 'mat_cord', 'mat_crystal', 'mat_glass_smoked',
+  'mat_headboard', 'mat_pillow_accent', 'mat_pillow_accent2', 'mat_pillow_velvet', 'mat_pillow_euro', 'mat_pillow_lumbar', 'mat_pillow_terra',
+  'mat_pillow_white', 'mat_throw_knit']);
+
+async function loadGLB(report) {
+  if (location.protocol === 'file:') return;   // הדפדפן חוסם fetch מקובץ מקומי — הסיור נשאר עם הרהיטים הפרוצדורליים
+  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  const loader = new GLTFLoader().setDRACOLoader(draco);
+  let done = 0;
+  await Promise.all(GLB_FILES.map((name) => loader.loadAsync(GLB_DIR + name + '.glb')
+    .then((gltf) => { GLB.assets[name] = glbAsset(name, gltf.scene); })
+    .catch(() => { (GLB.failed ||= []).push(name); })   // נכס חסר/פגום → הרהיט הפרוצדורלי נבנה במקומו, בלי רעש בקונסול
+    .finally(() => report(++done / GLB_FILES.length))));
+  draco.dispose();
+}
+function glbAsset(name, root) {
+  root.updateMatrixWorld(true);
+  const A = { name, parts: [], contact: null, ao: null, nrm: null };
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const gm = o.material, slot = gm.name;
+    if (slot === 'mat_contact_shadow') {
+      A.contact = {
+        geo: o.geometry, matrix: o.matrixWorld.clone(),
+        mat: new THREE.MeshBasicMaterial({ map: gm.map, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      };
+    } else {
+      if (!A.ao && gm.aoMap) A.ao = gm.aoMap;
+      if (!A.nrm && gm.normalMap) A.nrm = gm.normalMap;
+      A.parts.push({ geo: o.geometry, slot, matrix: o.matrixWorld.clone() });
+    }
+    gm.dispose();
+  });
+  for (const t of [A.ao, A.nrm]) if (t) t.anisotropy = Math.min(4, MAX_ANISO);
+  return A;
+}
+/* מפת הנורמלים האפויה מחליפה את ה-bump בשיידר הסטנדרטי — כאן ה-bump של בד/עץ הסגנון מורכב מעליה (מיקרו על מאקרו) */
+function glbShader(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>',
+    '#include <normal_fragment_maps>\n#if defined( USE_BUMPMAP ) && defined( USE_NORMALMAP_TANGENTSPACE )\n\tnormal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );\n#endif');
+}
+function glbMat(A, slot, base) {
+  if (GLB_DIRECT.has(slot) || !A.ao) return base;
+  const key = A.name + '|' + slot + '|' + base.uuid;
+  let m = GLB.mats.get(key);
+  if (!m) {
+    m = base.clone();
+    m.name = A.name + ':' + slot;
+    m.aoMap = A.ao; m.aoMapIntensity = 1;
+    if (A.nrm) { m.normalMap = A.nrm; m.normalScale = new THREE.Vector2(1, -1); }   // glTF ללא טנגנטים: y הפוך, כמו ב-GLTFLoader
+    m.onBeforeCompile = glbShader;
+    GLB.clones.push({ m, base });
+    GLB.mats.set(key, m);
+  }
+  return m;
+}
+/* שיבוטי ה-GLB עוקבים אחרי חומרי הבסיס: צבעים, חספוס, ברק וטקסטורות הסגנון (החלפה בלבד — אין הידור מחדש) */
+const GLB_SYNC = ['color', 'roughness', 'metalness', 'sheen', 'sheenRoughness', 'sheenColor', 'clearcoat', 'clearcoatRoughness', 'bumpScale',
+  'opacity', 'envMapIntensity', 'map', 'roughnessMap', 'bumpMap', 'metalnessMap'];
+function syncGLB() {
+  for (const { m, base } of GLB.clones) {
+    for (const k of GLB_SYNC) {
+      const v = base[k];
+      if (v === undefined || v === null) continue;
+      if (v.isColor) m[k].copy(v);
+      else if (v.isTexture) { if (m[k]) m[k] = v; }
+      else m[k] = v;
+    }
+    if (base.userData.envBase !== undefined) m.userData.envBase = base.userData.envBase;
+  }
+}
+const _gb = new THREE.Box3(), _gt = new THREE.Box3();
+/* הצבת נכס: אותו מיקום/סיבוב כמו הרהיט הפרוצדורלי. o.mats = החלפת חריצים, o.s = קנה מידה, o.cy = הגבהת צל המגע (מעל שטיח),
+   o.dyn = נשאר אובייקט נפרד (לא מאוחד), o.hover = false בלי אזור ריחוף. אזור הריחוף נגזר מ-Box3 של הגוף בפועל */
+function placeGLB(name, x, y, z, ry = 0, o = {}) {
+  const A = GLB.assets[name];
+  if (!A) return null;
+  const g = new THREE.Group();
+  g.position.set(x, y, z); g.rotation.y = ry;
+  if (o.s) { if (Array.isArray(o.s)) g.scale.set(o.s[0], o.s[1], o.s[2]); else g.scale.setScalar(o.s); }
+  (o.layer || LAYERS.furn).add(g);
+  if (o.dyn) g.userData.noBake = true;
+  const body = [], top = [];
+  for (const p of A.parts) {
+    const ov = o.mats && o.mats[p.slot];
+    const base = ov ? (ov.isMaterial ? ov : MAT[ov]) : MAT[GLB_SLOT[p.slot]] || MAT.oak;
+    const mat = glbMat(A, p.slot, base);
+    const m = new THREE.Mesh(p.geo, mat);
+    m.applyMatrix4(p.matrix);
+    m.castShadow = !GLB_NOCAST.has(p.slot) && o.cast !== false;
+    m.receiveShadow = true;
+    m.userData.keepUV = true;
+    if (mat !== base) m.userData.uv1 = true;
+    g.add(m);
+    body.push(m);
+    if (!GLB_DECOR.has(p.slot) && !(o.decor && o.decor.includes(p.slot))) top.push(m);
+  }
+  if (A.contact && o.contact !== false) {
+    let host = g;
+    if (!o.dyn) {
+      host = new THREE.Group();
+      host.position.copy(g.position); host.rotation.copy(g.rotation); host.scale.copy(g.scale);
+      LAYERS.blob.add(host);
+    }
+    const c = new THREE.Mesh(A.contact.geo, A.contact.mat);
+    c.applyMatrix4(A.contact.matrix);
+    if (o.cy) c.position.y += o.cy / g.scale.y;
+    c.castShadow = c.receiveShadow = false;
+    c.userData.keepUV = true;
+    host.add(c);
+  }
+  g.updateMatrixWorld(true);
+  _gb.makeEmpty(); _gt.makeEmpty();
+  for (const m of body) _gb.expandByObject(m, true);
+  for (const m of top) _gt.expandByObject(m, true);
+  g.userData.box = _gb.clone();
+  if (o.hover !== false && !_gb.isEmpty()) {
+    const pad = o.pad ?? 0.02, t = (_gt.isEmpty() ? _gb : _gt).max.y;
+    g.userData.hover = hover(_gb.min.x - pad, _gb.max.x + pad, _gb.min.z - pad, _gb.max.z + pad, Math.round(t * 100) / 100);
+  }
+  return g;
+}
+/* GLB אם נטען, אחרת הגרסה הפרוצדורלית המקורית (כולל אזורי הריחוף והכתמים שלה) */
+function fur(name, x, y, z, ry, o, fallback) {
+  const g = placeGLB(name, x, y, z, ry, o);
+  if (!g && fallback) fallback();
+  return g;
+}
+/* מגירת מיטת-החבר של חדר הילד/ה — נשארת פרוצדורלית מתחת למיטת ה-GLB */
+function trundle(x, z, ry, w, l) {
+  const g = grp(LAYERS.furn, x, 0, z, ry);
+  BX(g, MAT.oak, w / 2 - 0.005, w / 2 + 0.015, 0.08, 0.27, -l / 2 + 0.12, l / 2 - 0.12, {});
+  for (const zz of [-l / 4, l / 4]) sph(g, MAT.oakDark, 0.018, w / 2 + 0.03, 0.175, zz);
+}
+/* פריטי סגנון: עגלת הבר בניאו-דקו בלבד (אובייקט נפרד, מתנגש שנדלק איתה) */
+function glbStyleExtras(id) {
+  const e = GLB.extras; if (!e) return;
+  const on = id === 'luxury';
+  if (e.cart.visible !== on) { e.cart.visible = on; e.coll.on = on; shadowDirty = true; }
 }
 
 /* ---------- רכיבי ישיבה (חזית = +Z מקומי) ---------- */
@@ -2373,14 +2561,14 @@ function buildFurniture() {
 
   /* === סלון === */
   BX(F, M.rugLiving, 0.55, 3.00, 0.002, 0.014, 0.75, 3.35, { keepUV: true, cast: false });
-  sofa(1.65, 3.325, Math.PI); hover(0.55, 2.75, 2.85, 3.80, 0.80);
-  blob(1.65, 3.33, 2.5, 1.2, 0.017);
-  armchair(0.70, 2.20, 2.28); hover(0.28, 1.12, 1.78, 2.62, 0.80);
-  blob(0.70, 2.20, 1.05, 1.05, 0.017);
-  MS(F, lathe([[0, 0], [0.30, 0], [0.27, 0.06], [0.24, 0.18], [0.27, 0.30], [0.30, 0.355], [0, 0.355]], 40), M.quartz, 1.75, 0.0, 1.80, {});
-  CY(F, M.quartz, 0.47, 0.47, 0.04, 1.75, 0.375, 1.80, { seg: 48 });
-  hover(1.28, 2.22, 1.33, 2.27, 0.40);
-  blob(1.75, 1.80, 1.2, 1.2, 0.017);
+  fur('sofa', 1.65, 0, 3.325, Math.PI, { cy: 0.015 }, () => { sofa(1.65, 3.325, Math.PI); hover(0.55, 2.75, 2.85, 3.80, 0.80); blob(1.65, 3.33, 2.5, 1.2, 0.017); });
+  fur('armchair', 0.70, 0, 2.20, 2.28, { cy: 0.015 }, () => { armchair(0.70, 2.20, 2.28); hover(0.28, 1.12, 1.78, 2.62, 0.80); blob(0.70, 2.20, 1.05, 1.05, 0.017); });
+  fur('coffee_table', 1.75, 0, 1.80, 0, { cy: 0.015 }, () => {
+    MS(F, lathe([[0, 0], [0.30, 0], [0.27, 0.06], [0.24, 0.18], [0.27, 0.30], [0.30, 0.355], [0, 0.355]], 40), M.quartz, 1.75, 0.0, 1.80, {});
+    CY(F, M.quartz, 0.47, 0.47, 0.04, 1.75, 0.375, 1.80, { seg: 48 });
+    hover(1.28, 2.22, 1.33, 2.27, 0.40);
+    blob(1.75, 1.80, 1.2, 1.2, 0.017);
+  });
   /* קונסולת טלוויזיה צפה מחורצת + מסך */
   BX(F, M.shadowGap, 0.72, 2.48, 0, 0.18, 0.06, 0.36, {});
   BX(F, M.oak, 0.60, 2.60, 0.18, 0.58, 0.014, 0.44, {});
@@ -2469,24 +2657,35 @@ function buildFurniture() {
   BX(F, M.quartz, 3.42, 4.43, 0, 0.86, 4.75, 4.78, {});
   hard(3.42, 4.43, 2.85, 4.78, 0.9);
   blob(3.92, 3.82, 1.3, 2.3, 0.004);
-  stool(3.68, 2.62, 0); stool(4.17, 2.62, 0); hover(3.47, 4.38, 2.43, 2.80, 0.90);
-  blob(3.68, 2.62, 0.55, 0.5); blob(4.17, 2.62, 0.55, 0.5);
+  for (const sx of [3.68, 4.17]) fur('stool', sx, 0, 2.62, 0, {}, () => { stool(sx, 2.62, 0); blob(sx, 2.62, 0.55, 0.5); });
+  if (!GLB.assets.stool) hover(3.47, 4.38, 2.43, 2.80, 0.90);
   MS(F, lathe([[0, 0], [0.12, 0], [0.17, 0.05], [0.19, 0.08], [0.17, 0.08], [0.14, 0.04], [0, 0.035]], 36), M.teak, 3.90, 0.90, 4.30, {});
   vase(F, 3.80, 0.90, 3.45, M.ceramicMatte, 0.9);
   for (const z of [3.52, 4.32]) {
-    sph(F, M.opal, 0.14, 3.92, 1.80, z, { cast: false });
     haloSpot(3.92, 1.80, z, 0.42, 0, 0.7);
-    CY(F, M.brass, 0.035, 0.03, 0.05, 3.92, 1.955, z, { seg: 16 });
-    CY(F, M.blackMatte, 0.0025, 0.0025, 0.72, 3.92, 2.34, z, { seg: 4, cast: false });
-    CY(F, M.brass, 0.05, 0.05, 0.015, 3.92, H - 0.008, z, { seg: 20 });
+    fur('pendant_island', 3.92, 1.80, z, 0, { hover: false }, () => {
+      sph(F, M.opal, 0.14, 3.92, 1.80, z, { cast: false });
+      CY(F, M.brass, 0.035, 0.03, 0.05, 3.92, 1.955, z, { seg: 16 });
+      CY(F, M.blackMatte, 0.0025, 0.0025, 0.72, 3.92, 2.34, z, { seg: 4, cast: false });
+      CY(F, M.brass, 0.05, 0.05, 0.015, 3.92, H - 0.008, z, { seg: 20 });
+    });
   }
 
   /* === פינת אוכל — שולחן לשישה, ספסל מובנה, תאורה תלויה === */
-  RB(F, M.oak, 1.80, 0.04, 0.90, 0.012, 1.95, 0.74, 6.80, {});
-  for (const [lx, lz] of [[1.17, 6.45], [2.73, 6.45], [1.17, 7.15], [2.73, 7.15]]) BX(F, M.oak, lx - 0.03, lx + 0.03, 0, 0.72, lz - 0.03, lz + 0.03, {});
-  BX(F, M.oak, 1.20, 2.70, 0.64, 0.72, 6.77, 6.83, {});
-  hover(1.05, 2.85, 6.35, 7.25, 0.76);
-  blob(1.95, 6.80, 2.2, 1.3);
+  fur('dining_table', 1.95, 0, 6.80, 0, {}, () => {
+    RB(F, M.oak, 1.80, 0.04, 0.90, 0.012, 1.95, 0.74, 6.80, {});
+    for (const [lx, lz] of [[1.17, 6.45], [2.73, 6.45], [1.17, 7.15], [2.73, 7.15]]) BX(F, M.oak, lx - 0.03, lx + 0.03, 0, 0.72, lz - 0.03, lz + 0.03, {});
+    BX(F, M.oak, 1.20, 2.70, 0.64, 0.72, 6.77, 6.83, {});
+    hover(1.05, 2.85, 6.35, 7.25, 0.76);
+    blob(1.95, 6.80, 2.2, 1.3);
+  });
+  /* עגלת בר ניאו-דקו בפינת האוכל (מוצגת רק בסגנון ניאו-דקו) */
+  const cart = placeGLB('bar_cart', 3.42, 0, 7.13, Math.PI / 2, { dyn: true, hover: false });
+  if (cart) {
+    const b = cart.userData.box, coll = hard(b.min.x, b.max.x, b.min.z, b.max.z, b.max.y);
+    coll.on = false; cart.visible = false;
+    GLB.extras = { cart, coll };
+  }
   BX(F, M.shadowGap, 0.99, 2.91, 0, 0.08, 7.32, 7.70, {});
   BX(F, M.oak, 0.95, 2.95, 0.08, 0.42, 7.28, 7.70, {});
   RB(F, M.linenOat, 1.98, 0.07, 0.41, 0.03, 1.95, 0.455, 7.49, { seg: 3 });
@@ -2514,9 +2713,11 @@ function buildFurniture() {
 
   /* === חדר ילד/ה 1 === */
   wardrobe(6.12, 7.80, 2.35, 2.95, 2.40, 'z+', M.sageLacquer, 3, M.oak);
-  bed({ x: 6.65, z: 4.15, w: 0.96, l: 2.10, ry: 0, frame: M.oak, head: M.oak, headH: 0.88, duvet: M.linenSage, accent: M.linenTerra, trundle: true });
-  hover(6.12, 7.17, 3.00, 5.22, 0.55);
-  blob(6.65, 4.15, 1.2, 2.3);
+  if (fur('bed_single', 6.65, 0, 4.15, 0, { mats: { mat_duvet: 'linenSage', mat_pillow_accent: 'linenTerra', mat_bed_frame: 'oak', mat_headboard: 'boucle' } }, () => {
+    bed({ x: 6.65, z: 4.15, w: 0.96, l: 2.10, ry: 0, frame: M.oak, head: M.oak, headH: 0.88, duvet: M.linenSage, accent: M.linenTerra, trundle: true });
+    hover(6.12, 7.17, 3.00, 5.22, 0.55);
+    blob(6.65, 4.15, 1.2, 2.3);
+  })) trundle(6.65, 4.15, 0, 0.96, 2.10);
   plushBear(F, 6.47, 0.52, 3.62, 0.4);
   BX(F, M.oak, 7.00, 8.20, 0.70, 0.73, 5.85, 6.35, {});
   for (const [lx, lz] of [[7.04, 5.89], [8.16, 5.89], [7.04, 6.31], [8.16, 6.31]]) BX(F, M.oak, lx - 0.02, lx + 0.02, 0, 0.70, lz - 0.02, lz + 0.02, {});
@@ -2524,7 +2725,7 @@ function buildFurniture() {
   sph(F, M.brass, 0.012, 7.785, 0.64, 5.86);
   hover(7.00, 8.20, 5.85, 6.35, 0.75);
   blob(7.60, 6.10, 1.4, 0.7);
-  diningChair(7.60, 5.42, 0, 0.82); hover(7.40, 7.80, 5.22, 5.62, 0.70); blob(7.60, 5.42, 0.5, 0.5);
+  fur('dining_chair', 7.60, 0, 5.42, 0, { s: 0.82, mats: { mat_chair_fabric: 'linenSage' } }, () => { diningChair(7.60, 5.42, 0, 0.82); hover(7.40, 7.80, 5.22, 5.62, 0.70); blob(7.60, 5.42, 0.5, 0.5); });
   CY(F, M.blackMatte, 0.06, 0.07, 0.02, 7.95, 0.74, 6.20, { seg: 18 });
   CY(F, M.brass, 0.006, 0.006, 0.36, 7.95, 0.92, 6.20, { seg: 8, rz: 0.15 });
   CY(F, M.brass, 0.006, 0.006, 0.30, 7.86, 1.18, 6.20, { seg: 8, rz: 1.1 });
@@ -2559,9 +2760,11 @@ function buildFurniture() {
   art(M.art.map, 'z', 8.82, -1, 5.35, 1.55, 0.96, 0.64, M.oak);
 
   /* === ממ"ד — חדר ילד/ה 2 === */
-  bed({ x: -2.45, z: 7.18, w: 0.94, l: 2.10, ry: Math.PI / 2, frame: M.oak, head: M.linenOat, headH: 0.80, duvet: M.linenTerra, accent: M.linenSage, accentX: -0.17, trundle: false });
-  hover(-3.60, -1.38, 6.69, 7.70, 0.55);
-  blob(-2.45, 7.18, 2.3, 1.15);
+  fur('bed_single', -2.45, 0, 7.18, Math.PI / 2, { s: [0.94 / 0.96, 1, 1], mats: { mat_duvet: 'linenTerra', mat_pillow_accent: 'linenSage', mat_bed_frame: 'oak', mat_headboard: 'linenOat' } }, () => {
+    bed({ x: -2.45, z: 7.18, w: 0.94, l: 2.10, ry: Math.PI / 2, frame: M.oak, head: M.linenOat, headH: 0.80, duvet: M.linenTerra, accent: M.linenSage, accentX: -0.17, trundle: false });
+    hover(-3.60, -1.38, 6.69, 7.70, 0.55);
+    blob(-2.45, 7.18, 2.3, 1.15);
+  });
   plushBear(F, -3.00, 0.52, 7.05, Math.PI / 2);
   wardrobe(-2.60, -1.00, 5.05, 5.62, 2.20, 'z+', M.greige, 2, M.oak);
   BX(F, M.oak, -3.59, -3.05, 0.68, 0.71, 5.10, 6.30, {});
@@ -2569,7 +2772,7 @@ function buildFurniture() {
   BX(F, M.oak, -3.10, -3.06, 0, 0.68, 5.12, 5.16, {}); BX(F, M.oak, -3.10, -3.06, 0, 0.68, 6.24, 6.28, {});
   hover(-3.60, -3.05, 5.10, 6.30, 0.75);
   blob(-3.32, 5.70, 0.7, 1.4);
-  diningChair(-2.80, 5.85, -Math.PI / 2, 0.82); hover(-3.00, -2.60, 5.65, 6.05, 0.70); blob(-2.80, 5.85, 0.5, 0.5);
+  fur('dining_chair', -2.80, 0, 5.85, -Math.PI / 2, { s: 0.82, mats: { mat_chair_fabric: 'linenTerra' } }, () => { diningChair(-2.80, 5.85, -Math.PI / 2, 0.82); hover(-3.00, -2.60, 5.65, 6.05, 0.70); blob(-2.80, 5.85, 0.5, 0.5); });
   books(F, -3.35, 0.71, 5.35, 0, 3, 44);
   lamp(F, -3.35, 0.71, 6.05, M.ceramicMatte, 0.11, 0.15, 0.22);
   CY(F, M.rugKid2, 0.62, 0.62, 0.012, -1.85, 0.008, 6.20, { seg: 56, keepUV: true, cast: false });
@@ -2582,11 +2785,15 @@ function buildFurniture() {
 
   /* === סוויטת הורים === */
   BX(F, M.rugMaster, 9.15, 11.75, 0.002, 0.014, 3.60, 5.95, { keepUV: true, cast: false });
-  bed({ x: 10.45, z: 5.225, w: 1.80, l: 2.05, ry: Math.PI, frame: M.linenOat, head: M.linenOat, headH: 0.86, duvet: M.linenWhite, throwMat: M.knit });
-  hover(9.53, 11.37, 4.18, 6.27, 0.60);
-  blob(10.45, 5.20, 2.2, 2.4, 0.017);
-  nightstand(9.245, 6.05, Math.PI); hover(9.02, 9.47, 5.85, 6.25, 0.55); blob(9.245, 6.05, 0.6, 0.55, 0.017);
-  nightstand(11.63, 6.05, Math.PI); hover(11.41, 11.85, 5.85, 6.25, 0.55); blob(11.63, 6.05, 0.6, 0.55);
+  fur('bed_master', 10.45, 0, 5.225, Math.PI, { cy: 0.015, mats: { mat_duvet: 'linenWhite', mat_bed_frame: 'linenOat', mat_headboard: 'linenOat' } }, () => {
+    bed({ x: 10.45, z: 5.225, w: 1.80, l: 2.05, ry: Math.PI, frame: M.linenOat, head: M.linenOat, headH: 0.86, duvet: M.linenWhite, throwMat: M.knit });
+    hover(9.53, 11.37, 4.18, 6.27, 0.60);
+    blob(10.45, 5.20, 2.2, 2.4, 0.017);
+  });
+  for (const nx of [9.245, 11.63]) {
+    const ns = fur('nightstand', nx, 0, 6.05, Math.PI, { cy: 0.015, decor: ['mat_metal_detail'] }, () => { nightstand(nx, 6.05, Math.PI); hover(nx - 0.225, nx + 0.225, 5.85, 6.25, 0.55); blob(nx, 6.05, 0.6, 0.55, 0.017); });
+    if (ns) { const g = grp(F, nx, 0, 6.05, Math.PI); books(g, -0.11, 0.53, 0.09, 0.3, 2, (nx * 100) | 0); nightstandDecor(g); }   // ספרים וחפצי שידה נשארים פרוצדורליים
+  }
   const bench = grp(F, 10.45, 0, 3.90, 0);
   RB(bench, M.boucle, 1.20, 0.12, 0.36, 0.045, 0, 0.40, 0, { seg: 3 });
   for (const [lx, lz] of [[-0.54, -0.13], [0.54, -0.13], [-0.54, 0.13], [0.54, 0.13]]) CY(bench, M.oak, 0.018, 0.014, 0.34, lx, 0.17, lz, { seg: 10 });
@@ -2624,7 +2831,7 @@ function buildFurniture() {
   hard(14.24, 14.81, 1.28, 2.57, 0.85);
   blob(14.53, 1.92, 0.8, 1.5, 0.004);
   for (const z of [1.62, 2.23]) {
-    MS(F, lathe([[0, 0.0], [0.08, 0.0], [0.17, 0.04], [0.19, 0.12], [0.18, 0.125], [0.165, 0.05], [0.06, 0.015], [0, 0.015]], 36), T, 14.52, 0.85, z, {});
+    fur('vessel_sink', 14.52, 0.85, z, 0, { hover: false }, () => MS(F, lathe([[0, 0.0], [0.08, 0.0], [0.17, 0.04], [0.19, 0.12], [0.18, 0.125], [0.165, 0.05], [0.06, 0.015], [0, 0.015]], 36), T, 14.52, 0.85, z, {}));
     CY(F, M.brass, 0.012, 0.012, 0.18, 14.70, 1.06, z, { rz: Math.PI / 2, seg: 12 });
     CY(F, M.brass, 0.028, 0.028, 0.015, 14.795, 1.06, z, { rz: Math.PI / 2, seg: 16 });
     CY(F, M.mirrorGlow, 0.27, 0.27, 0.008, 14.80, 1.62, z, { rz: Math.PI / 2, seg: 48, cast: false });
@@ -2639,10 +2846,12 @@ function buildFurniture() {
   BX(F, M.zellige, 12.66, 12.86, 0, 1.05, 2.98, 3.62, {});
   BX(F, M.quartz, 12.66, 12.88, 1.05, 1.07, 2.97, 3.63, {});
   BX(F, M.brass, 12.86, 12.865, 0.92, 1.0, 3.20, 3.40, { cast: false });
-  RB(F, T, 0.52, 0.30, 0.38, 0.12, 13.12, 0.40, 3.30, { seg: 3 });
-  RB(F, M.whiteMatte, 0.50, 0.025, 0.37, 0.012, 13.12, 0.56, 3.30, { seg: 2 });
+  fur('toilet', 12.86, 0, 3.30, Math.PI / 2, { hover: false }, () => {
+    RB(F, T, 0.52, 0.30, 0.38, 0.12, 13.12, 0.40, 3.30, { seg: 3 });
+    RB(F, M.whiteMatte, 0.50, 0.025, 0.37, 0.012, 13.12, 0.56, 3.30, { seg: 2 });
+    blob(13.05, 3.30, 0.7, 0.55);
+  });
   hard(12.66, 13.40, 3.05, 3.55, 0.6);
-  blob(13.05, 3.30, 0.7, 0.55);
   BX(F, M.brass, 13.70, 14.20, 1.10, 1.115, 1.255, 1.27, {});
   for (const x of [13.72, 14.18]) BX(F, M.brass, x - 0.006, x + 0.006, 1.10, 1.115, 1.23, 1.27, {});
   drape(F, M.towel, { hw: 0.008, t: 0.012, ri: 0.0075, len: 0.42, dropL: 0.42, dropR: 0.3, puff: 0, folds: 0.5 }, 13.95, 1.116, 1.2625, { ry: Math.PI / 2 });
@@ -2653,7 +2862,7 @@ function buildFurniture() {
   BX(F, M.quartz, 12.53, 13.42, 0.82, 0.85, 4.555, 5.00, {});
   hard(12.53, 13.42, 4.55, 5.00, 0.85);
   blob(12.97, 4.78, 1.0, 0.6);
-  MS(F, lathe([[0, 0.0], [0.10, 0.0], [0.20, 0.03], [0.21, 0.11], [0.195, 0.115], [0.185, 0.04], [0.07, 0.012], [0, 0.012]], 40), M.quartz, 12.97, 0.85, 4.80, {});
+  fur('vessel_sink', 12.97, 0.85, 4.80, 0, { hover: false, s: 1.1, mats: { mat_ceramic: 'quartz' } }, () => MS(F, lathe([[0, 0.0], [0.10, 0.0], [0.20, 0.03], [0.21, 0.11], [0.195, 0.115], [0.185, 0.04], [0.07, 0.012], [0, 0.012]], 40), M.quartz, 12.97, 0.85, 4.80, {}));
   CY(F, M.brass, 0.012, 0.012, 0.20, 12.97, 1.07, 4.66, { rx: Math.PI / 2, seg: 12 });
   CY(F, M.brass, 0.028, 0.028, 0.015, 12.97, 1.07, 4.565, { rx: Math.PI / 2, seg: 16 });
   const arch = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); s.lineTo(-w / 2, 0); return s; };
@@ -2675,10 +2884,12 @@ function buildFurniture() {
   BX(F, M.steel, 12.90, 13.64, 0.0, 0.004, 6.33, 6.37, { cast: false });
   BX(F, M.zellige, 12.06, 12.24, 0, 1.00, 5.68, 6.22, {});
   BX(F, M.quartz, 12.06, 12.26, 1.00, 1.02, 5.67, 6.23, {});
-  RB(F, T, 0.50, 0.28, 0.37, 0.11, 12.49, 0.40, 5.95, { ry: Math.PI / 2, seg: 3 });
-  RB(F, M.whiteMatte, 0.48, 0.025, 0.36, 0.012, 12.49, 0.555, 5.95, { ry: Math.PI / 2, seg: 2 });
+  fur('toilet', 12.24, 0, 5.95, Math.PI / 2, { hover: false }, () => {
+    RB(F, T, 0.50, 0.28, 0.37, 0.11, 12.49, 0.40, 5.95, { ry: Math.PI / 2, seg: 3 });
+    RB(F, M.whiteMatte, 0.48, 0.025, 0.36, 0.012, 12.49, 0.555, 5.95, { ry: Math.PI / 2, seg: 2 });
+    blob(12.42, 5.95, 0.6, 0.6);
+  });
   hard(12.06, 12.76, 5.68, 6.22, 0.6);
-  blob(12.42, 5.95, 0.6, 0.6);
   for (const z of [5.20, 5.32]) CY(F, M.brass, 0.008, 0.008, 0.06, 13.62, 1.65, z, { rz: Math.PI / 2, seg: 8 });
   pillow(F, M.towel, 0.30, 0.62, 0.04, 13.605, 1.35, 5.26, { ry: Math.PI / 2 });
   RB(F, M.bathMat, 0.55, 0.014, 0.40, 0.006, 12.60, 0.007, 5.45, { cast: false, seg: 2 });
@@ -3344,8 +3555,8 @@ function buildStaging() {
   }
   MS(F, lathe([[0, 0], [0.07, 0], [0.1, 0.03], [0.11, 0.06], [0.1, 0.085], [0.09, 0.085], [0.095, 0.06], [0.08, 0.035], [0, 0.03]], 40), M.ceramicDark, 1.95, 0.7625, 6.80, {});
   taper(F, 1.62, 0.7625, 6.80, 0.26); taper(F, 2.28, 0.7625, 6.80, 0.3); taper(F, 2.38, 0.7625, 6.77, 0.22);
-  [3, -2, 4.5].forEach((deg, i) => { const x = [1.35, 1.95, 2.55][i]; diningChairUp(x, 5.98, deg * DEG); blob(x, 5.98, 0.62, 0.66); });
-  hover(1.10, 2.80, 5.74, 6.22, 0.78);
+  [3, -2, 4.5].forEach((deg, i) => { const x = [1.35, 1.95, 2.55][i]; fur('dining_chair', x, 0, 5.98, deg * DEG, {}, () => { diningChairUp(x, 5.98, deg * DEG); blob(x, 5.98, 0.62, 0.66); }); });
+  if (!GLB.assets.dining_chair) hover(1.10, 2.80, 5.74, 6.22, 0.78);
   /* תליון קפלים פיסולי */
   MS(F, pleatedShadeGeo(0.36, 0.28, 18), M.shade, 1.95, 1.46, 6.80, { cast: false });
   sph(F, M.bulb, 0.045, 1.95, 1.56, 6.80, { cast: false });
@@ -3356,7 +3567,7 @@ function buildStaging() {
   haloSpot(1.95, 1.42, 6.80, 0.55, 0, 0.85);
 
   /* === מטבח === */
-  { // מכונת אספרסו מעוצבת (חזית לכיוון ‎-X)
+  if (!fur('espresso', 5.79, 0.90, 4.01, -Math.PI / 2, { hover: false })) { // מכונת אספרסו מעוצבת (חזית לכיוון ‎-X) — חלופה פרוצדורלית
     const g = grp(F, 5.79, 0.90, 4.01, -Math.PI / 2), S = M.steel, E = M.espresso;
     for (const [lx, lz] of [[-0.12, -0.14], [0.12, -0.14], [-0.12, 0.14], [0.12, 0.14]]) CY(g, M.blackMatte, 0.012, 0.012, 0.02, lx, 0.01, lz, { seg: 10 });
     RB(g, E, 0.30, 0.34, 0.34, 0.03, 0, 0.19, 0, { seg: 4 });
@@ -3403,10 +3614,12 @@ function buildStaging() {
   MS(F, lathe([[0, 0], [0.08, 0], [0.15, 0.04], [0.17, 0.075], [0.16, 0.078], [0.14, 0.045], [0.075, 0.01], [0, 0.01]], 40), M.plate2, 4.12, 0.90, 3.72, {});
   for (const [dx, dz] of [[-0.04, 0.03], [0.05, 0.01], [0.0, -0.05]]) fruit(F, 'green', 4.12 + dx, 0.91, 3.72 + dz, { ry: dx * 30 });
   /* ברז קשת */
-  CY(F, M.brass, 0.028, 0.03, 0.018, 4.60, 0.909, 6.33, { seg: 24 });
-  tube(F, M.brass, [[4.60, 0.91, 6.33], [4.60, 1.12, 6.33], [4.60, 1.27, 6.30], [4.60, 1.31, 6.22], [4.60, 1.27, 6.14], [4.60, 1.19, 6.11]], 0.014, 40);
-  CY(F, M.brass, 0.016, 0.016, 0.022, 4.60, 1.178, 6.11, { seg: 18 });
-  tube(F, M.brass, [[4.62, 0.98, 6.33], [4.67, 1.02, 6.33], [4.71, 1.035, 6.33]], 0.006, 8);
+  fur('faucet_kitchen', 4.60, 0.909, 6.33, 0, { hover: false }, () => {
+    CY(F, M.brass, 0.028, 0.03, 0.018, 4.60, 0.909, 6.33, { seg: 24 });
+    tube(F, M.brass, [[4.60, 0.91, 6.33], [4.60, 1.12, 6.33], [4.60, 1.27, 6.30], [4.60, 1.31, 6.22], [4.60, 1.27, 6.14], [4.60, 1.19, 6.11]], 0.014, 40);
+    CY(F, M.brass, 0.016, 0.016, 0.022, 4.60, 1.178, 6.11, { seg: 18 });
+    tube(F, M.brass, [[4.62, 0.98, 6.33], [4.67, 1.02, 6.33], [4.71, 1.035, 6.33]], 0.006, 8);
+  });
 
   /* === חדרי שינה: זוהר מנורות לילה === */
   for (const lx of [9.145, 11.53]) {   // מנורות שידה: שידה ב-(9.245/11.63, 6.05), ry=π, מנורה במקומי (0.10, -0.05); הזוהר נופל על וילון ההאפלה (z≈6.27)
@@ -3814,12 +4027,16 @@ function fitShadow() {
   sc.near = Math.max(0.5, z0 - 24); sc.far = z1 + 0.5;
   sc.updateProjectionMatrix();
   const texel = Math.max(sc.right - sc.left, sc.top - sc.bottom) / sun.shadow.mapSize.x;
-  sun.shadow.normalBias = clamp(texel * 1.5, 0.006, 0.03);
-  sun.shadow.bias = -0.006 / (sc.far - sc.near);
+  /* כיול לפי גודל הטקסל בעולם: normalBias ≈ 1.25 טקסל (בלי acne על בדים, שמיכות ווילונות דקים),
+     bias עומק של 4 מ"מ בלבד (בלי peter-panning מתחת לרגליים — צל המגע האפוי משלים את המגע),
+     רדיוס PCF ≈ 1.6 ס"מ בעולם, כך שחדות הצל זהה במפה של 2048 ושל 3072 */
+  sun.shadow.normalBias = clamp(texel * 1.25, 0.004, 0.02);
+  sun.shadow.bias = -0.004 / (sc.far - sc.near);
+  sun.shadow.radius = clamp(0.016 / texel, 1, 3);
   LR.shadowDir.copy(LS.dir);
 }
 
-const _tr = new THREE.Color(), _WARM = new THREE.Color('#ffc58f'), _POOL = new THREE.Color('#ffbf80'), _FEST = new THREE.Color('#ffb35c'), _hc = new THREE.Color();
+const _hb = new THREE.Color(), _tr = new THREE.Color(), _WARM = new THREE.Color('#ffc58f'), _POOL = new THREE.Color('#ffbf80'), _FEST = new THREE.Color('#ffb35c'), _hc = new THREE.Color();
 const _gd = new THREE.Vector3();
 function applyLight(s) {
   const d = s.dir;
@@ -3830,7 +4047,11 @@ function applyLight(s) {
   LR.sun.intensity = s.sunI * above * SL.sun;
   LR.sunOn = LR.sun.intensity > 0.01;
   if (LR.sunOn && (LR.shadowDir.dot(d) < 0.999997 || !LR.sun.shadow.camera.userData.fit)) { fitShadow(); LR.sun.shadow.camera.userData.fit = true; shadowDirty = true; }
-  LR.hemi.color.copy(s.hemiSky); LR.hemi.groundColor.copy(s.hemiGround); LR.hemi.intensity = s.hemi * LR.fill * SL.fill;
+  /* מילוי-החזר: צבע הקרקע של ההמיספרה = אור השעה × גוון הרצפה והטקסטיל של הסגנון (החזר חם מהרצפה בכל שעה);
+     בערב מנורות הפנים מוסיפות מילוי עדין, כך שמפות ה-AO של הרהיטים קוראות עומק גם בלילה */
+  LR.hemi.color.copy(s.hemiSky);
+  LR.hemi.groundColor.copy(s.hemiGround).lerp(_hb.copy(s.hemiGround).multiply(SL.bounce).multiplyScalar(1.6), 0.55);
+  LR.hemi.intensity = s.hemi * LR.fill * SL.fill * (1 + 0.15 * s.interior * SL.gain);
   renderer.toneMappingExposure = s.exposure * SL.exposure;
   /* שמיים, רקע וערפל */
   const u = SKY.material.uniforms;
@@ -3911,7 +4132,7 @@ function updateTime(dt) {
 const BAKE_ATTRS = ['position', 'normal', 'uv'];
 function prepGeo(m) {
   const g = m.geometry.clone();
-  for (const name of Object.keys(g.attributes)) if (!BAKE_ATTRS.includes(name)) g.deleteAttribute(name);
+  for (const name of Object.keys(g.attributes)) if (!BAKE_ATTRS.includes(name) && !(name === 'uv1' && m.userData.uv1)) g.deleteAttribute(name);
   g.morphAttributes = {};
   g.clearGroups();
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -4637,7 +4858,7 @@ function setQuality(on, manual = false) {
 function applyQuality(on) {
   HQ = on;
   for (const g of LR.glass) g.mesh.material = on ? g.hq : g.lq;
-  const size = on ? 2048 : 1536;
+  const size = on ? 3072 : 2048;   // הצל מתעדכן רק כשהשמש זזה — מפה חדה גם ב-Intel UHD
   if (LR.sun.shadow.mapSize.x !== size) {
     LR.sun.shadow.mapSize.set(size, size);
     if (LR.sun.shadow.map) { LR.sun.shadow.map.dispose(); LR.sun.shadow.map = null; }
@@ -5024,11 +5245,13 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;   // PCF מכבד shadow.radius — רדיוס מכויל לגודל הטקסל (fitShadow)
   renderer.shadowMap.autoUpdate = false;
 
   progress(0.05, 'מכין טקסטורות וחומרים…'); await nextFrame();
   MAT = buildMaterials();
+  progress(0.10, 'טוען רהיטים שנבנו ב-Blender…'); await nextFrame();
+  await loadGLB((t) => progress(0.10 + 0.18 * t, 'טוען רהיטים שנבנו ב-Blender… ' + Math.round(t * 100) + '%'));
   progress(0.30, 'בונה קירות, פתחים ותקרות…'); await nextFrame();
   buildArchitecture();
   const entry = doorBy('entry');
@@ -5068,8 +5291,10 @@ async function boot() {
     LAYERS.upper.add(m);
     return m;
   });
+  if (GLB.extras) GLB.extras.cart.visible = true;   // עגלת הבר (ניאו-דקו) מהודרת עכשיו גם כשהיא מוסתרת
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (err) { renderer.compile(scene, camera); }
   for (const m of fadeProxies) LAYERS.upper.remove(m);
+  if (GLB.extras) { GLB.extras.cart.visible = false; GLB.extras.coll.on = false; glbStyleExtras(STYLE.cur); }
   progress(1, 'מוכן'); await nextFrame();
   renderer.render(scene, camera);
   ST.ready = true;
